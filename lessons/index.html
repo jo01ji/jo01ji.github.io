@@ -1,17 +1,19 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Interactive Lessons</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500&display=swap">
 <style>
-:root{--bg:#fafafa;--ink:#111111;--muted:#555555;--rule:#dddddd;--a:#975a08;--rust:#b4480e}
-@media (prefers-color-scheme:dark){:root{--bg:#0f0f0f;--ink:#f2f2f2;--muted:#a6a6a6;--rule:#2e2e2e;--a:#f2b84b;--rust:#ff7a3d;color-scheme:dark}}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 'Plus Jakarta Sans',system-ui,sans-serif}
+/* iron's look: monochrome, one face (Jost), 2px corners, underline that grows on hover */
+:root{--bg:#efefef;--paper:#fafafa;--ink:#111111;--ink2:#4a4a4a;--muted:#6c6c6c;--rule:#d6d6d6}
+@media (prefers-color-scheme:dark){:root{--bg:#111111;--paper:#1a1a1a;--ink:#f2f2f2;--ink2:#c4c4c4;--muted:#9a9a9a;--rule:#2e2e2e;color-scheme:dark}}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 'Jost','Futura','Avenir Next','Helvetica Neue',Arial,sans-serif;letter-spacing:.01em}
 main{max-width:720px;margin:0 auto;padding:40px 16px}
-h1{font-family:'Fraunces',Georgia,serif;font-weight:500;font-size:34px;margin:0 0 8px}
+h1{font-weight:500;font-size:34px;margin:0 0 8px;letter-spacing:.01em}
 p{color:var(--muted);margin:0 0 24px}
 a.card{display:block;padding:16px 0;border-top:1px solid var(--rule);color:var(--ink);text-decoration:none}
-a.card b{color:var(--a);font-size:19px}
-a.card:hover b{color:var(--rust)}
-a.card span{display:block;color:var(--muted);font-size:15px}
+a.card b{position:relative;font-weight:500;font-size:17px}
+a.card b::after{content:"";position:absolute;left:0;right:0;bottom:-3px;height:1px;background:var(--ink);transform:scaleX(0);transform-origin:left;transition:transform .3s cubic-bezier(.2,.7,.2,1)}
+a.card:hover b::after{transform:scaleX(1)}
+a.card span{display:block;color:var(--muted);font-size:13px;margin-top:4px}
 </style></head><body><main><a href="../index.html" style="color:var(--muted);font-size:15px">← jo01ji.github.io</a>
 <h1>Interactive lessons</h1>
 <p>Lessons that run in the browser: drag the 3D views, move the sliders and watch the microstructure respond.</p>
