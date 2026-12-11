@@ -186,10 +186,10 @@ html{scroll-padding-top:20px}
 <section id="tlk">
   <span class="eyebrow">2 · Terrace, ledge, kink</span>
   <h2>An atom sticks where it makes the most bonds, and that is a kink</h2>
-  <p>Christian counts the energy gained when an atom lands on six kinds of site on a stepped simple-cubic (Kossel) crystal, with nearest-neighbour bonds worth 2Ξ<sub>1</sub> and next-nearest 2Ξ<sub>2</sub> (Christian 2002, p. 562) <span class="tag src">Sourced</span>. Pick a site; move the slider to change how much second neighbours matter.</p>
+  <p>Christian counts the energy gained when an atom lands on six kinds of site on a stepped simple-cubic (Kossel) crystal, with nearest-neighbour bonds worth 2Ξ<sub>1</sub> and next-nearest 2Ξ<sub>2</sub> (Christian 2002, p. 562) <span class="tag src">Sourced</span>. Each cube is one atom. Pick a site (click a number): the solid lines go to its first neighbours, the dashed lines to its second neighbours. The neighbour counts are taken from this drawn lattice and reproduce Christian's six totals. The slider sets how strong a second-neighbour bond is relative to a first; the dashed bonds and the bars both follow it.</p>
   <div class="grid2">
     <div class="panel">
-      <svg id="tlkSvg" class="fig" viewBox="0 0 520 300" role="img" aria-label="Stepped crystal surface with six numbered atomic sites"></svg>
+      <svg id="tlkSvg" class="fig" viewBox="0 0 500 390" role="img" aria-label="Isometric Kossel crystal: a lower terrace, an upper terrace whose edge is a kinked step, and six numbered atomic sites"></svg>
       <div class="row" id="siteBtns" role="group" aria-label="Choose a site"></div>
       <div class="ctrl"><label for="xi">Ξ<sub>2</sub> / Ξ<sub>1</sub></label><input id="xi" type="range" min="0" max="0.6" step="0.02" value="0.2"><output id="xio">0.20</output></div>
     </div>
@@ -473,20 +473,43 @@ var TL=[["1870s","Gibbs: steps on close-packed faces","--muted"],["1927","Kossel
 $("tl").innerHTML=TL.map(function(r,i){var y=34+i*40;return '<circle cx="60" cy="'+y+'" r="'+(r[3]?5:4)+'" style="fill:var('+r[2]+')"></circle><text x="76" y="'+(y-3)+'" style="fill:var(--muted);font:10px var(--mono)">'+r[0]+'</text><text x="76" y="'+(y+10)+'"'+(r[3]?' style="fill:var(--ferrite);font:600 11px var(--body)"':'')+'>'+esc(r[1])+'</text>';}).join("");
 
 /* ---------- 2 TLK ---------- */
-var SITES=[{n:1,name:"Corner of the crystal",a:2,b:4,x:470,y:96},{n:2,name:"Edge of the face",a:2,b:6,x:430,y:150},{n:3,name:"Open terrace (adatom)",a:2,b:8,x:300,y:200},{n:4,name:"End of a step",a:4,b:6,x:120,y:236},{n:5,name:"Along a step",a:4,b:12,x:250,y:136},{n:6,name:"Kink in a step",a:6,b:12,x:178,y:112}];
-var SN={1:"An atom on a crystal corner touches almost nothing. It leaves again at once.",2:"On the edge of the face it is a little better held, still far below a kink.",3:"A lone atom on the open terrace has one nearest neighbour below it: the worst stable site on a face. A flat face that has only these sites must nucleate a new layer.",4:"Where a step ends, the atom has two nearest neighbours: better than the terrace, worse than the step.",5:"Lying against a step: two nearest neighbours plus many second neighbours. Atoms diffuse along the step to a kink.",6:"In the kink: three nearest neighbours, half a bulk atom's. Adding the atom recreates the kink, so growth can repeat indefinitely."};
-var site=6;
+// Kossel (simple-cubic) crystal drawn in true isometric: 10 x 8 cells, two full layers (the lower terrace)
+// and a partial third layer (the upper terrace) whose front edge is the step. TS = step position per column:
+// 3 for i<4, 4 for 4<=i<=8, 5 at i=9, so the step has a kink at i=4 (site 6) and runs out at the crystal edge (site 4).
+// Bond counts at each site are computed from this lattice and match Christian 2002 p.562 exactly.
+var TNI=10,TNJ=8,TS=[3,3,3,3,4,4,4,4,4,5];
+function tFill(i,j,k){if(i<0||j<0||i>=TNI||j>=TNJ||k<0)return false;if(k<=1)return true;if(k===2)return j<TS[i];return false;}
+var TN1=[[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]],TN2=[];
+(function(){for(var a=-1;a<=1;a++)for(var b=-1;b<=1;b++)for(var c=-1;c<=1;c++){if(Math.abs(a)+Math.abs(b)+Math.abs(c)===2)TN2.push([a,b,c]);}})();
+var SITES=[{n:1,name:"Corner of the crystal",a:2,b:4,c:[9,7,2]},{n:2,name:"Edge of the face",a:2,b:6,c:[5,7,2]},{n:3,name:"Open terrace (adatom)",a:2,b:8,c:[2,6,2]},{n:4,name:"End of a step",a:4,b:6,c:[9,5,2]},{n:5,name:"Along a step",a:4,b:12,c:[6,4,2]},{n:6,name:"Kink in a step",a:6,b:12,c:[3,3,2]}];
+SITES.forEach(function(t){var p=t.c;t.nn=TN1.filter(function(d){return tFill(p[0]+d[0],p[1]+d[1],p[2]+d[2]);});t.nnn=TN2.filter(function(d){return tFill(p[0]+d[0],p[1]+d[1],p[2]+d[2]);});if(2*t.nn.length!==t.a||2*t.nnn.length!==t.b&&window.console)console.warn("TLK site",t.n,"count mismatch");});
+var SN={1:"An atom on a crystal corner touches almost nothing. It leaves again at once.",2:"On the edge of the face it is a little better held, still far below a kink.",3:"A lone atom on the open terrace has one nearest neighbour below it: the worst stable site on a face. A flat face that has only these sites must nucleate a new layer.",4:"Where the step runs out at the edge of the crystal, the atom has two nearest neighbours but few second neighbours: better than the terrace, worse than the middle of the step.",5:"Lying against a step: two nearest neighbours plus many second neighbours. Atoms diffuse along the step to a kink.",6:"In the kink: three nearest neighbours, half a bulk atom's. Adding the atom recreates the kink, so growth can repeat indefinitely."};
+var site=6,TSZ=27,TCX=TSZ*0.866,TCY=TSZ*0.5,TOX=40+TNJ*TCX,TOY=26+3*TSZ;
+function tP(x,y,z){return [TOX+(x-y)*TCX,TOY+(x+y)*TCY-z*TSZ];}
+function tPoly(pts,style){return '<polygon points="'+pts.map(function(p){var q=tP(p[0],p[1],p[2]);return q[0].toFixed(1)+","+q[1].toFixed(1);}).join(" ")+'" style="'+style+'"/>';}
+function tCube(i,j,k,fill,op,always){var o=[],x=i+1,y=j+1,z=k+1,st="stroke:rgba(0,0,0,.28);stroke-width:.6;stroke-linejoin:round;";
+  var faces=[[!tFill(i,j,k+1)||always,[[i,j,z],[x,j,z],[x,y,z],[i,y,z]],0],[!tFill(i+1,j,k)||always,[[x,j,z],[x,y,z],[x,y,k],[x,j,k]],.16],[!tFill(i,j+1,k)||always,[[i,y,z],[x,y,z],[x,y,k],[i,y,k]],.32]];
+  faces.forEach(function(f){if(!f[0])return;o.push(tPoly(f[1],st+"fill:"+fill+";fill-opacity:"+op));if(f[2])o.push(tPoly(f[1],"fill:#000;fill-opacity:"+(f[2]*op)+";stroke:none"));});return o.join("");}
 function drawTLK(){
-  var s=$("tlkSvg"),o=[];
-  // lower terrace (parallelogram) and raised upper terrace with a kinked step
-  o.push('<polygon points="40,250 330,250 500,110 210,110" style="fill:var(--gamma);stroke:var(--rule)"/>');
-  o.push('<polygon points="40,250 330,250 330,272 40,272" style="fill:var(--austenite);opacity:.55"/>');
-  o.push('<polygon points="330,250 500,110 500,132 330,272" style="fill:var(--austenite);opacity:.35"/>');
-  // upper terrace: back-left region, step runs from (100,232)->(190,158) then kink then ->(260,100)
-  o.push('<polygon points="40,250 96,250 96,236 176,170 200,170 200,156 270,98 210,98 210,110 40,250" style="fill:var(--carbide);opacity:.45"/>');
-  o.push('<polyline points="96,236 176,170 200,170 200,156 270,98" style="fill:none;stroke:var(--tip);stroke-width:2.5"/>');
-  o.push('<text x="70" y="150" style="font:12px var(--body);fill:var(--muted)">upper terrace</text><text x="330" y="232" style="font:12px var(--body);fill:var(--muted)">lower terrace</text><text x="214" y="190" style="font:12px var(--body);fill:var(--tip)">step (ledge)</text>');
-  SITES.forEach(function(t){var on=t.n===site;o.push('<g style="cursor:pointer" data-n="'+t.n+'"><rect x="'+(t.x-9)+'" y="'+(t.y-9)+'" width="18" height="18" rx="2" style="fill:'+(on?'var(--tip)':'var(--panel)')+';stroke:var(--ink);stroke-width:'+(on?2:1)+'"/><text x="'+t.x+'" y="'+(t.y+4)+'" text-anchor="middle" style="font:600 11px var(--mono);fill:'+(on?'#fff':'var(--ink)')+'">'+t.n+'</text></g>');});
+  var s=$("tlkSvg"),o=[],r=+$("xi").value,items=[];
+  for(var i=0;i<TNI;i++)for(var j=0;j<TNJ;j++)for(var k=0;k<3;k++)if(tFill(i,j,k))items.push({d:i+j+k,svg:tCube(i,j,k,k===2?"var(--carbide)":"var(--austenite)",k===2?.9:.75)});
+  SITES.forEach(function(t){var on=t.n===site,c=t.c;items.push({d:c[0]+c[1]+c[2]+.5,svg:tCube(c[0],c[1],c[2],on?"var(--tip)":"var(--panel)",on?.95:.55,true)});});
+  items.sort(function(a,b){return a.d-b.d;});items.forEach(function(it){o.push(it.svg);});
+  // bonds from the chosen site: first neighbours solid, second neighbours dashed and weighted by the slider
+  var t=SITES[site-1],c=t.c,c0=tP(c[0]+.5,c[1]+.5,c[2]+.5);
+  function bond(d,w,op,dash){var q=tP(c[0]+.5+d[0],c[1]+.5+d[1],c[2]+.5+d[2]);return '<line x1="'+c0[0].toFixed(1)+'" y1="'+c0[1].toFixed(1)+'" x2="'+q[0].toFixed(1)+'" y2="'+q[1].toFixed(1)+'" style="stroke:var(--ink);stroke-width:'+w+';stroke-opacity:'+op+(dash?';stroke-dasharray:3 2':'')+';stroke-linecap:round"/><circle cx="'+q[0].toFixed(1)+'" cy="'+q[1].toFixed(1)+'" r="'+(dash?2.2:3.2)+'" style="fill:var(--ink);fill-opacity:'+op+'"/>';}
+  var w2=r/0.6;
+  if(r>0)t.nnn.forEach(function(d){o.push(bond(d,(0.8+1.6*w2).toFixed(2),(0.25+0.65*w2).toFixed(2),true));});
+  t.nn.forEach(function(d){o.push(bond(d,2.6,1,false));});
+  // number labels on every site
+  SITES.forEach(function(u){var on=u.n===site,q=tP(u.c[0]+.5,u.c[1]+.5,u.c[2]+1);o.push('<g style="cursor:pointer" data-n="'+u.n+'"><circle cx="'+q[0].toFixed(1)+'" cy="'+q[1].toFixed(1)+'" r="9" style="fill:'+(on?'var(--tip)':'var(--panel)')+';stroke:var(--ink);stroke-width:'+(on?1.6:1)+'"/><text x="'+q[0].toFixed(1)+'" y="'+(q[1]+3.8).toFixed(1)+'" text-anchor="middle" style="font:600 11px var(--mono);fill:'+(on?'#fff':'var(--ink)')+'">'+u.n+'</text></g>');});
+  // labels (with a halo so they read over the cubes)
+  var HL="paint-order:stroke;stroke:var(--panel);stroke-width:3.5px;stroke-linejoin:round;";
+  function lab(p,txt,col,anc,dx,dy){var q=tP(p[0],p[1],p[2]);return '<text x="'+(q[0]+dx).toFixed(0)+'" y="'+(q[1]+dy).toFixed(0)+'" text-anchor="'+anc+'" style="'+HL+'font:12px var(--body);fill:'+col+'">'+txt+'</text>';}
+  o.push(lab([4,0,3],"upper terrace","var(--muted)","middle",0,-6));
+  o.push(lab([1.6,7.6,2],"lower terrace","var(--muted)","middle",0,4));
+  o.push(lab([0.6,3,2.5],"step (ledge)","var(--tip)","end",-4,0));
+  o.push('<text x="250" y="382" text-anchor="middle" style="font:11px var(--body);fill:var(--muted)">solid: first neighbours · dashed: second neighbours</text>');
   s.innerHTML=o.join("");
   s.querySelectorAll("g[data-n]").forEach(function(g){g.addEventListener("click",function(){site=+g.getAttribute("data-n");updTLK();});});
 }
