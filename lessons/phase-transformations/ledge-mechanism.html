@@ -547,7 +547,7 @@ drawStack();
 /* ---------- 4 ledge animation ---------- */
 var LA={ledges:[],t:0,next:0,rec:[[0,0]],T:0,passes:[],irr:false,play:true,last:null};
 function laReset(){LA.ledges=[];LA.t=0;LA.next=0;LA.rec=[[0,0]];LA.T=0;LA.passes=[];if(dimA){var v=+$('lv').value,n=Math.ceil((dimA.w/v)/0.05)+40;for(var i=0;i<n;i++)laStep(0.05);}}
-function sizeCv(cv){var w=cv.clientWidth||600,h=+cv.getAttribute("height");cv.width=Math.round(w*DPR);cv.height=Math.round(h*DPR);cv.style.height=h+"px";return {w:w,h:h};}
+function sizeCv(cv){var w=cv.clientWidth||(cv.parentNode&&cv.parentNode.clientWidth-36)||600,h=+cv.getAttribute("height");cv.width=Math.round(w*DPR);cv.height=Math.round(h*DPR);cv.style.height=h+"px";return {w:w,h:h};}
 var cvA=$("ledgeCv"),cvS=$("stairCv"),dimA,dimS;
 function laSize(){dimA=sizeCv(cvA);dimS=sizeCv(cvS);}
 function laOut(){var h=+$("lh").value,b=+$("lb").value,v=+$("lv").value;$("lho").textContent=h+" px";$("lbo").textContent=b+" px";$("lvo").textContent=v+" px/s";$("rMean").textContent=(h*v/b).toFixed(2)+" px/s";}
@@ -590,7 +590,8 @@ function laDraw(){
   var mg=0;for(var i=1;i<LA.passes.length;i++)mg=Math.max(mg,LA.passes[i]-LA.passes[i-1]);$("rStill").textContent=LA.passes.length>1?"longest pause "+mg.toFixed(1)+" s":"–";
 }
 var reduce=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-function laLoop(ts){if(LA.last===null)LA.last=ts;var dt=Math.min(0.05,(ts-LA.last)/1000);LA.last=ts;if(LA.play){laStep(dt);laDraw();}requestAnimationFrame(laLoop);}
+function laLoop(ts){if(LA.last===null)LA.last=ts;var dt=Math.min(0.05,(ts-LA.last)/1000);LA.last=ts;try{if(cvA.clientWidth&&Math.abs(cvA.clientWidth-dimA.w)>2){laSize();}if(LA.play){laStep(dt);laDraw();}}catch(e){if(window.console)console.error("ledge animation",e);}requestAnimationFrame(laLoop);}
+if(window.IntersectionObserver){new IntersectionObserver(function(en){en.forEach(function(e){if(e.isIntersecting){laSize();if(!LA.ledges.length)laReset();laDraw();}});}).observe(cvA);}
 ["lh","lb","lv"].forEach(function(id){$(id).addEventListener("input",function(){laOut();laDraw();});});
 $("regBtn").addEventListener("click",function(){LA.irr=false;this.setAttribute("aria-pressed","true");$("irrBtn").setAttribute("aria-pressed","false");});
 $("irrBtn").addEventListener("click",function(){LA.irr=true;this.setAttribute("aria-pressed","true");$("regBtn").setAttribute("aria-pressed","false");});
