@@ -226,7 +226,8 @@ html{scroll-padding-top:20px}
   <h2>Thickening rate = ledge height × ledge velocity ÷ ledge spacing</h2>
   <p>&ldquo;The rate of migration or growth of this boundary in the direction normal to the broad faces of the ledges is G<sub>t</sub> = νh&rdquo;, with ν the number of ledges passing a fiducial line per unit time, ν = V/b, so G<sub>t</sub> = hV/b (Aaronson et al. 2010, eq. 3.392–3.394, p. 409) <span class="tag src">Sourced</span>. Porter writes the same thing as v = uh/λ (eq. 5.34, p. 283). Watch a fiducial line: the face sits still, then jumps by h each time a riser passes.</p>
   <div class="panel">
-    <canvas id="ledgeCv" height="230" aria-label="Animated ferrite broad face with ledges moving across it"></canvas>
+    <canvas id="ledgeCv" height="260" aria-label="Animated ferrite broad face with ledges moving across it"></canvas>
+    <p class="note" style="margin:6px 0 10px">A side view of the broad face. <b>Up</b> is the growth direction: the face moves into the austenite, normal to itself. It can only do that one ledge height at a time, as a ledge runs <b>sideways</b> across it from the source on the left. The <b>fiducial line</b> is just a reference mark at one fixed place along the face. We stand there and record the local thickness each time a ledge goes past, and that record is the plot below. The view scrolls up to follow the face; the ruler on the left is fixed to the specimen, so the numbers climbing past it are the thickness growing.</p>
     <canvas id="stairCv" height="170" aria-label="Thickness at the fiducial line against time"></canvas>
     <div class="ctrl"><label for="lh">Ledge height h</label><input id="lh" type="range" min="4" max="30" step="1" value="12"><output id="lho"></output></div>
     <div class="ctrl"><label for="lb">Mean spacing b</label><input id="lb" type="range" min="30" max="300" step="5" value="110"><output id="lbo"></output></div>
@@ -545,46 +546,65 @@ $("stackBtn").addEventListener("click",function(){stackAfter=!stackAfter;this.se
 drawStack();
 
 /* ---------- 4 ledge animation ---------- */
-var LA={ledges:[],t:0,next:0,rec:[[0,0]],T:0,passes:[],irr:false,play:true,last:null};
-function laReset(){LA.ledges=[];LA.t=0;LA.next=0;LA.rec=[[0,0]];LA.T=0;LA.passes=[];if(dimA){var v=+$('lv').value,n=Math.ceil((dimA.w/v)/0.05)+40;for(var i=0;i<n;i++)laStep(0.05);}}
+var LA={ledges:[],t:0,next:0,rec:[[0,0]],T:0,passes:[],irr:false,play:true,last:null,exited:0,cam:0};
+// Thickness of the ferrite at position x = h x (ledges that have already passed x): all ledges that ran off the right edge
+// plus the ones still on the face to the right of x. So the face only ever moves up; the view follows it and the ruler on the left
+// (fixed to the specimen) slides down to show the growth.
+function laReset(){LA.ledges=[];LA.t=0;LA.next=0;LA.rec=[[0,0]];LA.T=0;LA.passes=[];LA.exited=0;LA.cam=0;if(dimA){var v=+$('lv').value,n=Math.ceil((dimA.w*0.55/v)/0.05);for(var i=0;i<n;i++)laStep(0.05);}}
 function sizeCv(cv){var w=cv.clientWidth||(cv.parentNode&&cv.parentNode.clientWidth-36)||600,h=+cv.getAttribute("height");cv.width=Math.round(w*DPR);cv.height=Math.round(h*DPR);cv.style.height=h+"px";return {w:w,h:h};}
 var cvA=$("ledgeCv"),cvS=$("stairCv"),dimA,dimS;
 function laSize(){dimA=sizeCv(cvA);dimS=sizeCv(cvS);}
 function laOut(){var h=+$("lh").value,b=+$("lb").value,v=+$("lv").value;$("lho").textContent=h+" px";$("lbo").textContent=b+" px";$("lvo").textContent=v+" px/s";$("rMean").textContent=(h*v/b).toFixed(2)+" px/s";}
+var LX0=46; // ledges are born at the left end of the face, just right of the ruler
 function laStep(dt){
-  var h=+$("lh").value,b=+$("lb").value,v=+$("lv").value,W=dimA.w,xf=W/2;
+  var h=+$("lh").value,b=+$("lb").value,v=+$("lv").value,W=dimA.w,xf=LX0+(W-LX0)/2;
   LA.t+=dt;
-  while(LA.t>=LA.next){LA.ledges.push({x:v*(LA.t-LA.next)});var gap=LA.irr?-Math.log(1-Math.random()*0.999)*b:b;LA.next+=gap/v;}
+  while(LA.t>=LA.next){LA.ledges.push({x:LX0+v*(LA.t-LA.next)});var gap=LA.irr?-Math.log(1-Math.random()*0.999)*b:b;LA.next+=gap/v;}
   LA.ledges.forEach(function(l){var x0=l.x;l.x+=v*dt;if(x0<xf&&l.x>=xf){LA.T+=h;LA.rec.push([LA.t,LA.T-h]);LA.rec.push([LA.t,LA.T]);LA.passes.push(LA.t);}});
-  LA.ledges=LA.ledges.filter(function(l){return l.x<W+10;});
+  var before=LA.ledges.length;LA.ledges=LA.ledges.filter(function(l){return l.x<W;});LA.exited+=before-LA.ledges.length;
+  // camera follows the thickness at the fiducial line
+  var target=Math.max(0,LA.T-dimA.h*0.28);LA.cam+=(target-LA.cam)*Math.min(1,dt*1.2);
   if(LA.rec.length>400)LA.rec.splice(0,LA.rec.length-400);
 }
+function arrow(c,x1,y1,x2,y2,col){c.strokeStyle=col;c.fillStyle=col;c.lineWidth=2;c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);c.stroke();var a=Math.atan2(y2-y1,x2-x1);c.beginPath();c.moveTo(x2,y2);c.lineTo(x2-9*Math.cos(a-0.4),y2-9*Math.sin(a-0.4));c.lineTo(x2-9*Math.cos(a+0.4),y2-9*Math.sin(a+0.4));c.closePath();c.fill();}
 function laDraw(){
   var c=cvA.getContext("2d"),W=dimA.w,H=dimA.h,h=+$("lh").value,b=+$("lb").value,v=+$("lv").value;
   c.setTransform(DPR,0,0,DPR,0,0);c.clearRect(0,0,W,H);
-  var n=LA.ledges.length,sc=Math.min(1,(H*0.62)/Math.max(h,h*n));
+  var y0=H-34,Y=function(th){return y0-(th-LA.cam);},xf=LX0+(W-LX0)/2;
   c.fillStyle=css("--gamma");c.fillRect(0,0,W,H);
-  var base=H-26,xs=LA.ledges.map(function(l){return l.x;}).sort(function(a,b){return a-b;});
-  // ferrite: height at x = base - sc*h*count(ledges with x_i > x)
-  c.beginPath();c.moveTo(0,H);var cnt=xs.length;c.lineTo(0,base-sc*h*cnt);
-  xs.forEach(function(x){c.lineTo(x,base-sc*h*cnt);cnt--;c.lineTo(x,base-sc*h*cnt);});
-  c.lineTo(W,base);c.lineTo(W,H);c.closePath();c.fillStyle=css("--ferrite");c.globalAlpha=.85;c.fill();c.globalAlpha=1;
+  var xs=LA.ledges.map(function(l){return l.x;}).sort(function(a,b){return a-b;});
+  var cnt=LA.exited+xs.length;
+  c.beginPath();c.moveTo(LX0,H);c.lineTo(LX0,Y(h*cnt));
+  xs.forEach(function(x){c.lineTo(x,Y(h*cnt));cnt--;c.lineTo(x,Y(h*cnt));});
+  c.lineTo(W,Y(h*cnt));c.lineTo(W,H);c.closePath();c.fillStyle=css("--ferrite");c.globalAlpha=.85;c.fill();c.globalAlpha=1;
   c.strokeStyle=css("--tip");c.lineWidth=2;c.stroke();
-  c.setLineDash([4,4]);c.strokeStyle=css("--ink");c.lineWidth=1;c.beginPath();c.moveTo(W/2,8);c.lineTo(W/2,H);c.stroke();c.setLineDash([]);
-  c.fillStyle=css("--ink");c.font="12px "+css("--body");c.fillText("austenite (γ)",10,18);c.fillStyle="#fff";c.fillText("ferrite (α)",10,H-8);
-  c.fillStyle=css("--ink");c.fillText("fiducial line",W/2+6,20);c.fillText("ledges run →",W-96,18);
+  // original position of the face (thickness 0), while it is still in view
+  if(Y(0)<H-2){c.setLineDash([2,4]);c.strokeStyle=css("--muted");c.lineWidth=1;c.beginPath();c.moveTo(LX0,Y(0));c.lineTo(W,Y(0));c.stroke();c.setLineDash([]);c.fillStyle=css("--muted");c.font="11px "+css("--body");c.fillText(W<560?"start":"where the face started",LX0+(W-LX0)*(W<560?0.82:0.62),Y(0)+13);}
+  // ruler fixed to the specimen: ticks every 5 ledge heights
+  c.fillStyle=css("--panel");c.fillRect(0,0,LX0-6,H);c.strokeStyle=css("--rule");c.beginPath();c.moveTo(LX0-6,0);c.lineTo(LX0-6,H);c.stroke();
+  c.fillStyle=css("--muted");c.font="10px "+css("--mono");c.strokeStyle=css("--muted");c.lineWidth=1;
+  for(var k=0;k<400;k+=5){var y=Y(k*h);if(y<-10)break;if(y>H+10)continue;c.beginPath();c.moveTo(LX0-16,y);c.lineTo(LX0-6,y);c.stroke();c.fillText(k+"h",2,y+3);}
+  // fiducial line
+  c.setLineDash([5,4]);c.strokeStyle=css("--ink");c.lineWidth=1.2;c.beginPath();c.moveTo(xf,22);c.lineTo(xf,H);c.stroke();c.setLineDash([]);
+  c.fillStyle=css("--ink");c.font="12px "+css("--body");c.textAlign="center";c.fillText(W<560?"fiducial line":"fiducial line: a fixed spot on the face",xf,16);c.textAlign="left";
+  // arrows: fast sideways ledge motion, slow growth normal to the face
+  var nar=W<560;
+  var ya=Math.max(42,Y(h*(LA.exited+xs.length))-30);
+  arrow(c,LX0+14,ya,LX0+(nar?64:114),ya,css("--tip"));c.fillStyle=css("--tip");c.font="600 12px "+css("--body");c.fillText(nar?"ledges: fast":"ledges run sideways at V (fast)",LX0+(nar?70:120),ya+4);
+  var xr=W-14,yR=Y(h*LA.exited)-8,yT=Math.max(46,yR-48);arrow(c,xr,yR,xr,yT,css("--ink"));
+  c.fillStyle=css("--ink");c.textAlign="right";c.font="600 12px "+css("--body");c.fillText(nar?"face: slow":"face grows this way",xr-10,yT+12);c.font="11px "+css("--body");if(!nar)c.fillText("Gt = hV/b (slow)",xr-10,yT+27);c.textAlign="left";
+  c.fillStyle=css("--ink");c.font="12px "+css("--body");c.fillText("austenite (γ)",LX0+8,22);c.fillStyle="#fff";c.fillText("ferrite (α)",LX0+8,H-10);
   // stair plot
   var s=cvS.getContext("2d"),Ws=dimS.w,Hs=dimS.h;s.setTransform(DPR,0,0,DPR,0,0);s.clearRect(0,0,Ws,Hs);
   var span=20,t1=Math.max(span,LA.t),t0=t1-span,pad=36;
   var vis=LA.rec.filter(function(p){return p[0]>=t0-1;}),Tmin=vis.length?vis[0][1]:0,Tmax=Math.max(Tmin+h*4,LA.T+h);
-  function X(t){return pad+(Ws-pad-8)*(t-t0)/span;}function Y(T){return Hs-22-(Hs-34)*(T-Tmin)/(Tmax-Tmin);}
+  function X(t){return pad+(Ws-pad-8)*(t-t0)/span;}function YS(T){return Hs-22-(Hs-34)*(T-Tmin)/(Tmax-Tmin);}
   s.strokeStyle=css("--rule");s.beginPath();s.moveTo(pad,6);s.lineTo(pad,Hs-22);s.lineTo(Ws-6,Hs-22);s.stroke();
-  s.fillStyle=css("--muted");s.font="11px "+css("--mono");s.fillText("time (last 20 s)",pad+4,Hs-6);s.save();s.translate(12,Hs-26);s.rotate(-Math.PI/2);s.fillText("thickness",0,0);s.restore();
-  // mean slope line through first visible point
-  if(vis.length){var p0=vis[0];s.setLineDash([5,4]);s.strokeStyle=css("--muted");s.beginPath();s.moveTo(X(p0[0]),Y(p0[1]));s.lineTo(X(t1),Y(p0[1]+h*v/b*(t1-p0[0])));s.stroke();s.setLineDash([]);}
+  s.fillStyle=css("--muted");s.font="11px "+css("--mono");s.fillText("time (last 20 s)",pad+4,Hs-6);s.save();s.translate(12,Hs-26);s.rotate(-Math.PI/2);s.fillText("thickness at fiducial line",0,0);s.restore();
+  if(vis.length){var p0=vis[0];s.setLineDash([5,4]);s.strokeStyle=css("--muted");s.beginPath();s.moveTo(X(p0[0]),YS(p0[1]));s.lineTo(X(t1),YS(p0[1]+h*v/b*(t1-p0[0])));s.stroke();s.setLineDash([]);}
   s.strokeStyle=css("--tip");s.lineWidth=2;s.beginPath();var first=true;
-  vis.forEach(function(p){var x=X(Math.max(p[0],t0)),y=Y(p[1]);if(first){s.moveTo(x,y);first=false;}else s.lineTo(x,y);});
-  if(!first)s.lineTo(X(LA.t),Y(LA.T));s.stroke();
+  vis.forEach(function(p){var x=X(Math.max(p[0],t0)),y=YS(p[1]);if(first){s.moveTo(x,y);first=false;}else s.lineTo(x,y);});
+  if(!first)s.lineTo(X(LA.t),YS(LA.T));s.stroke();
   s.fillStyle=css("--muted");s.fillText("dashed: hV/b",Ws-100,14);
   $("rN").textContent=LA.passes.length;
   var mg=0;for(var i=1;i<LA.passes.length;i++)mg=Math.max(mg,LA.passes[i]-LA.passes[i-1]);$("rStill").textContent=LA.passes.length>1?"longest pause "+mg.toFixed(1)+" s":"–";
