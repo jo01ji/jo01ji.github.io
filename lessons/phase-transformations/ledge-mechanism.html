@@ -1,0 +1,736 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>The ledge mechanism</title>
+<meta name="claude:search" content="An interactive lesson on the ledge mechanism of interface migration in steels and alloys: terrace-ledge-kink sites, why coherent terraces cannot move, ledge velocity and spacing, stop-go thickening of ferrite plates, and the plate tip as a pair of ledges. Readers drag sliders and watch animated ledges sweep a ferrite/austenite boundary, with charts of thickening rate and lengthening velocity. Honey and amber lab-notebook styling, with a history timeline and cited sources.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,500&family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* VOICE: lab notebook, calm and exact; the house style of the other Phase Transformations lessons.
+   IDEA: a ferrite broad face seen edge-on, steps running across it.
+   PICTURE: animated ledged interface with a fiducial line and its staircase record.
+   COLOUR and TYPE: honey/gold/amber/rust on etched-steel grey; Fraunces + Plus Jakarta Sans + JetBrains Mono.
+   LAYOUT: one column of numbered sections, each a claim, a working model, and the quote it rests on. */
+
+body{margin:0}
+/* Layout: lab-notebook on etched-steel grey, honey/gold/amber/rust palette shared with the other lessons;
+   EBSD lesson: each section pairs one physical step (pattern, band, map, hot stage) with a working model */
+:root{
+  --bg:#eef1f3; --panel:#f8fafb; --ink:#17212b; --muted:#56636f; --rule:#cfd6dc;
+  --ferrite:#a8650a; --carbide:#e07b12; --tip:#b4480e; --austenite:#d9a62a; --gamma:#f5e6bd; --mart:#5b6670; --ok:#3f7d4e;
+  --display:"Fraunces",Georgia,serif; --body:"Plus Jakarta Sans","Segoe UI",system-ui,sans-serif; --mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#12171c; --panel:#1a2128; --ink:#e3e8ec; --muted:#9aa6b1; --rule:#2d3740;
+  --ferrite:#f2b84b; --carbide:#f39a3c; --tip:#ff7a3d; --austenite:#e8c252; --gamma:#3a3221; --mart:#aab4bd; --ok:#74c08a; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#12171c; --panel:#1a2128; --ink:#e3e8ec; --muted:#9aa6b1; --rule:#2d3740;
+  --ferrite:#f2b84b; --carbide:#f39a3c; --tip:#ff7a3d; --austenite:#e8c252; --gamma:#3a3221; --mart:#aab4bd; --ok:#74c08a; color-scheme:dark}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 var(--body)}
+.wrap{max-width:1120px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:28px 64px}
+h1,h2,h3{font-family:var(--display);font-weight:600;text-wrap:balance;margin:0}
+h1{font-size:clamp(30px,4.6vw,46px);line-height:1.08}
+h2{font-size:clamp(22px,3vw,28px);margin-top:8px}
+h3{font-size:18px}
+p{margin:0;max-width:68ch}
+.lede{color:var(--muted);font-size:17px;margin-top:10px}
+.eyebrow{font:500 12px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+section{display:grid;gap:14px;padding-block:34px;border-top:1px solid var(--rule)}
+header{display:grid;gap:6px;padding-bottom:26px}
+.links{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:10px;font-size:15px}
+nav.toc{display:flex;flex-wrap:wrap;gap:6px 8px;margin-top:14px}
+nav.toc a{font:500 12px var(--mono);text-decoration:none;border:1px solid var(--rule);border-radius:3px;padding:3px 8px;color:var(--muted)}
+nav.toc a:hover{border-color:var(--ferrite);color:var(--ink)}
+a{color:var(--ferrite)}
+.grid2{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:18px;align-items:start}
+@media (max-width:820px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--panel);border:1px solid var(--rule);border-radius:6px;padding:14px;display:grid;gap:10px;min-width:0}
+canvas{display:block;width:100%;max-width:100%;height:auto;border-radius:4px}
+svg.fig{display:block;width:100%;max-width:100%;height:auto}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px}
+.rule{background:var(--panel);border:1px solid var(--rule);border-radius:6px;padding:12px 14px;display:grid;gap:6px;align-content:start;min-width:0}
+.rule b{font-family:var(--display);font-size:17px}
+.rule .k{font:500 11px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+button,select{font:inherit;font-size:14px;color:var(--ink);background:var(--bg);border:1px solid var(--rule);border-radius:4px;padding:6px 11px;cursor:pointer}
+button:hover{border-color:var(--ferrite)}
+button[aria-pressed="true"]{border-color:var(--c,var(--ferrite));background:var(--panel);font-weight:600;box-shadow:inset 0 -3px 0 var(--c,var(--ferrite))}
+:focus-visible{outline:2px solid var(--ferrite);outline-offset:2px}
+.note{font-size:14px;color:var(--muted)}
+.callout{border-left:3px solid var(--tip);padding:4px 0 4px 12px;font-size:15px;max-width:none}
+.callout.c{border-left-color:var(--carbide)}
+.callout.a{border-left-color:var(--austenite)}
+blockquote{margin:0;padding:6px 0 6px 14px;border-left:2px solid var(--rule);font-family:var(--display);font-size:17px;max-width:70ch}
+blockquote cite{display:block;font:500 12px var(--mono);font-style:normal;color:var(--muted);margin-top:4px}
+.defs{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+.defs div{display:grid;gap:4px;align-content:start;min-width:0}
+.defs b{font-family:var(--display);font-size:17px}
+.tablewrap{overflow-x:auto}
+table{border-collapse:collapse;font-size:14px;width:100%}
+th,td{padding:6px 10px;border-bottom:1px solid var(--rule);text-align:left;vertical-align:top}
+th{font:500 12px var(--mono);letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+td.m,code,.m{font:13px var(--mono);font-variant-numeric:tabular-nums}
+.tag{display:inline-block;font:500 11px var(--mono);letter-spacing:.06em;text-transform:uppercase;border:1px solid var(--rule);border-radius:3px;padding:1px 6px;color:var(--muted);vertical-align:middle}
+.tag.own{border-color:var(--tip);color:var(--tip)}
+ul.tight,ol.tight{margin:0;padding-left:20px;display:grid;gap:4px;max-width:72ch}
+ol.refs{margin:0;padding-left:22px;display:grid;gap:5px;font-size:14px;color:var(--muted);max-width:92ch}
+.reagent-card{display:grid;gap:8px}
+.reagent-card h3{color:var(--ferrite)}
+.comp{font:13px var(--mono);background:var(--bg);border:1px solid var(--rule);border-radius:4px;padding:8px 10px;white-space:pre-wrap}
+.pillrow{display:flex;flex-wrap:wrap;gap:6px}
+.pill{font:500 12px var(--mono);border-radius:999px;padding:3px 10px;border:1px solid transparent}
+.pill.strong{background:var(--tip);color:#fff}
+.pill.mod{background:var(--carbide);color:#1a1205}
+.pill.light{background:var(--gamma);color:var(--ink);border-color:var(--rule)}
+.pill.none{background:transparent;color:var(--ok);border-color:var(--ok)}
+/* matrix */
+.matrixwrap{overflow-x:auto}
+table.matrix{border-collapse:collapse;font-size:13px;width:100%;min-width:760px}
+table.matrix th,table.matrix td{border:1px solid var(--rule);padding:6px 8px;text-align:center}
+table.matrix th{font:500 11px var(--mono);text-transform:uppercase;letter-spacing:.04em;color:var(--muted);background:var(--panel)}
+table.matrix td.name{text-align:left;font-size:13px;color:var(--ink);background:var(--panel);min-width:170px}
+table.matrix td.s0{background:transparent;color:var(--muted)}
+table.matrix td.s1{background:color-mix(in srgb, var(--gamma) 70%, transparent);color:var(--ink)}
+table.matrix td.s2{background:color-mix(in srgb, var(--carbide) 55%, var(--panel));color:var(--ink);font-weight:600}
+table.matrix td.s3{background:var(--tip);color:#fff;font-weight:600}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--muted);align-items:center}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:16px;height:16px;border-radius:3px;border:1px solid var(--rule);display:inline-block}
+.warn{border-left:3px solid var(--tip);background:color-mix(in srgb, var(--tip) 10%, var(--panel));padding:10px 14px;border-radius:0 6px 6px 0;font-size:14px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:18px}
+.pair>div{display:grid;gap:8px;align-content:start;min-width:0}
+.ctrl{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) minmax(0,5.5em);gap:6px 10px;align-items:center;font-size:14px}
+.ctrl label{color:var(--muted)}
+.ctrl output{font:13px var(--mono);font-variant-numeric:tabular-nums;text-align:right}
+input[type=range]{width:100%;accent-color:var(--ferrite)}
+.readout{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.readout div{border:1px solid var(--rule);border-radius:4px;padding:8px 10px;display:grid;gap:2px;background:var(--bg)}
+.readout .k{font:500 11px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.readout .v{font:500 17px var(--mono);font-variant-numeric:tabular-nums}
+.tag.src{border-color:var(--ok);color:var(--ok)}
+.swatch{display:inline-block;width:14px;height:14px;border-radius:3px;border:1px solid var(--rule);vertical-align:-2px}
+canvas.px{image-rendering:auto}
+
+.fig{position:relative}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+caption{font-size:13px}
+*{box-sizing:border-box}
+html{scroll-padding-top:20px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <span class="eyebrow">Interfaces · how a partly coherent boundary moves</span>
+  <h1>The ledge mechanism: how a boundary that cannot move still advances</h1>
+  <p class="lede">The broad face of a ferrite plate is a partly coherent boundary. Atoms cannot cross it one at a time, so it does not move normal to itself. It advances only when a step, a ledge, runs sideways across it and adds one layer of ferrite as it goes. This lesson builds that idea up from the terrace–ledge–kink picture of crystal growth, works through the kinetics (how fast a ledge runs, and why thickening comes in stops and starts), checks the numbers against Kinsman, Eichen and Aaronson's hot-stage measurements on ferrite sideplates, and then asks what ledges have to do with the switch from allotriomorphs to Widmanstätten plates.</p>
+  <div class="links">
+    <a href="widmanstatten-transition.html">Planar to Widmanstätten ferrite</a>
+    <a href="sympathetic-nucleation.html">Sympathetic nucleation</a>
+    <a href="ks-variant-atlas.html">The 24 Kurdjumov–Sachs variants</a>
+    <a href="deformation-plasticity.html">Deformation and plasticity in phase selection</a>
+    <a href="ple-nple.html">PLE, NPLE and paraequilibrium</a>
+  </div>
+  <nav class="toc" aria-label="Sections">
+    <a href="#history">History</a><a href="#tlk">Terrace, ledge, kink</a><a href="#why">Why the terrace is stuck</a><a href="#moving">A ledged face moving</a><a href="#speed">How fast a ledge runs</a><a href="#ferrite">Ferrite sideplates</a><a href="#sources-of">Where ledges come from</a><a href="#kinds">Growth vs structural ledges</a><a href="#tip">The plate tip</a><a href="#morph">Ledges and morphology</a><a href="#debate">Ledges vs shear</a><a href="#thesis">Your thesis</a><a href="#open">Open questions</a><a href="#refs">Sources</a>
+  </nav>
+  <div class="panel" style="margin-top:10px">
+    <h3>Have I covered this before?</h3>
+    <p class="note">Only in pieces. The <a href="widmanstatten-transition.html">Planar to Widmanstätten ferrite</a> lesson mentions ledges in one glossary card (&ldquo;Partly coherent ferrite/austenite boundaries advance by steps sweeping across them&rdquo;) and says they don't locate where the instability starts. <a href="sympathetic-nucleation.html">Sympathetic nucleation</a> covers Shewmon's point that a stationary terrace lets carbon drain away, with the erfcx recovery curve. The <a href="ks-variant-atlas.html">KS atlas</a> shows how a train of steps tilts a {111}<sub>γ</sub> terrace to the {557}<sub>γ</sub> habit, and <a href="deformation-plasticity.html">Deformation and plasticity</a> shows how a train of disconnections produces a shape strain. None of them treats the ledge mechanism itself: ledge velocity, spacing, supply, the stop-go thickening, or Kinsman's measurements. That is what this page adds, and it links back rather than repeating.</p>
+  </div>
+  <p class="note"><span class="tag src">Sourced</span> marks a statement with a quote or equation and printed page from a book or paper in your library (<code>phd_3/02-literature</code>). <span class="tag own">Beyond the papers</span> marks my own knowledge or my own toy model. <span class="tag">Wishlist</span> marks an original paper cited through a secondary source because it is not in your library. Curves marked &ldquo;read off&rdquo; were digitised by me from the printed figure; treat them as ±5% of the original.</p>
+</header>
+
+<!-- ============ HISTORY ============ -->
+<section id="history">
+  <span class="eyebrow">1 · A short history</span>
+  <h2>A crystal-growth idea that metallurgists borrowed and kept</h2>
+  <p>The ledge was invented for crystals growing from vapour and melt, where a flat close-packed face cannot easily take a lone atom. It crossed into solid-state transformations in 1962, when Aaronson used it to explain why precipitates are plates. Everything after that is the slow business of seeing ledges directly, measuring how fast they run, and arguing about what they imply for Widmanstätten ferrite.</p>
+
+  <div class="grid2">
+    <div class="panel">
+      <svg class="fig" viewBox="0 0 480 560" role="img" aria-label="Timeline of the ledge mechanism from Gibbs to disconnections">
+        <line x1="60" y1="20" x2="60" y2="546" style="stroke:var(--rule)" stroke-width="2"></line>
+        <g id="tl" style="font:11px var(--mono);fill:var(--ink)"></g>
+      </svg>
+      <p class="note">Dates and attributions: Aaronson, Enomoto &amp; Lee (2010), p. 251, 386, 390, 413–418; Christian (2002), p. 562, 580; Porter, Easterling &amp; Sherif (2009), p. 183–184; Howe, Pond &amp; Hirth (2009), p. 794. The decade for Gibbs is <span class="tag own">Beyond the papers</span>: the book credits Gibbs but gives no date.</p>
+    </div>
+    <div class="panel" style="align-content:start">
+      <h3>From vapour to steel</h3>
+      <p class="note">Aaronson's own book is direct about the borrowing: &ldquo;The mechanism of migration proposed for such boundaries is the ledge mechanism, originally devised by Gibbs for the migration of close-packed solid:liquid and solid:vapor interfaces&rdquo; (Aaronson et al. 2010, p. 251) <span class="tag src">Sourced</span>. Kossel supplied the atomic picture. Christian: &ldquo;A crystal face having steps on it will grow by repeated addition of atoms to the kinks in the steps. This was first appreciated by Kossel (1927), and was named by him the repeatable step (&lsquo;wiederholbare Schritt&rsquo;) for crystal growth&rdquo; (Christian 2002, p. 562).</p>
+      <p class="note">The difficulty was always where new steps come from. Frank's answer for real crystals, in 1949, was a screw dislocation: its step &ldquo;is self-perpetuating; no matter how many layers of atoms are deposited on the crystal face, the step will persist&rdquo; (Christian 2002, p. 580). Burton, Cabrera and Frank then worked out the kinetics of terraces, ledges and kinks in full (1950–51) <span class="tag">Wishlist</span>.</p>
+      <h3>Into solids</h3>
+      <p class="note">Howe, Pond and Hirth date the crossing: &ldquo;The terrace-ledge-kink model for growth at surfaces by Burton, Cabrera and Frank was initially applied to solid–solid transformations by Aaronson&rdquo; (2009, p. 794). That was Aaronson's general theory of precipitate morphology, in <i>Decomposition of Austenite by Diffusional Processes</i> (1962). It was a prediction made almost without evidence: &ldquo;When the general theory of precipitate morphology … was first published in 1962, the only evidence available on growth ledges was a single observation relying more on growth kinetics than on direct observation … of the thickening kinetics of proeutectoid ferrite plates in a Fe–C alloy&rdquo; (Aaronson et al. 2010, p. 386).</p>
+    </div>
+  </div>
+
+  <blockquote>&ldquo;There is no reason to doubt that the ledge mechanism is the universal one for the growth or dissolution of all faceted precipitates.&rdquo;<cite>G.C. Weatherly, as quoted in Aaronson, Enomoto &amp; Lee (2010), p. 386</cite></blockquote>
+
+  <div class="pair">
+    <div>
+      <h3>Seeing them move, 1969–1975</h3>
+      <p class="note">Laird and Aaronson put Al–15% Ag in a hot-stage TEM and watched γ plates thicken. Porter summarises what they saw: &ldquo;there are appreciable intervals of time when there is no perceptible increase in plate thickness followed by periods when the thickness increases rapidly as an interfacial ledge passes&rdquo; (Porter et al. 2009, p. 284). In 1975 Kinsman, Eichen and Aaronson did the same for ferrite sideplates in Fe–C, using thermionic emission microscopy at 700–810 °C, and found thickening &ldquo;only by the ledge mechanism, despite the relatively poor matching of the austenite and the ferrite lattices&rdquo; (Kinsman et al. 1975, p. 303).</p>
+    </div>
+    <div>
+      <h3>Theory catches up, and then reframes it</h3>
+      <p class="note">Jones and Trivedi (1971, 1975) solved the diffusion field around a single square-edged ledge and then around pairs, showing that trailing ledges catch leading ones and merge (Aaronson et al. 2010, p. 413–417). Enomoto (1994) treated the tip of a Widmanstätten plate itself as a pair of ledges (p. 1951). Howe, Pond and Hirth (2009) folded growth ledges into a larger defect, the disconnection, which is a step and a dislocation at once (p. 794, 809), the view behind the <a href="deformation-plasticity.html">deformation lesson</a>.</p>
+    </div>
+  </div>
+  <p class="callout">The thread to hold on to: the ledge mechanism was a prediction from interface structure before it was an observation, and it has always been tied to the Widmanstätten argument. Kinsman's 1975 paper is as much about ruling out shear as about ledges. Section 11 comes back to that.</p>
+</section>
+
+<!-- ============ TLK ============ -->
+<section id="tlk">
+  <span class="eyebrow">2 · Terrace, ledge, kink</span>
+  <h2>An atom sticks where it makes the most bonds, and that is a kink</h2>
+  <p>Christian counts the energy gained when an atom lands on six kinds of site on a stepped simple-cubic (Kossel) crystal, with nearest-neighbour bonds worth 2Ξ<sub>1</sub> and next-nearest 2Ξ<sub>2</sub> (Christian 2002, p. 562) <span class="tag src">Sourced</span>. Pick a site; move the slider to change how much second neighbours matter.</p>
+  <div class="grid2">
+    <div class="panel">
+      <svg id="tlkSvg" class="fig" viewBox="0 0 520 300" role="img" aria-label="Stepped crystal surface with six numbered atomic sites"></svg>
+      <div class="row" id="siteBtns" role="group" aria-label="Choose a site"></div>
+      <div class="ctrl"><label for="xi">Ξ<sub>2</sub> / Ξ<sub>1</sub></label><input id="xi" type="range" min="0" max="0.6" step="0.02" value="0.2"><output id="xio">0.20</output></div>
+    </div>
+    <div class="panel" style="align-content:start">
+      <div id="bars" style="display:grid;gap:6px"></div>
+      <p class="note" id="siteNote"></p>
+      <p class="note">The kink gains 6Ξ<sub>1</sub> + 12Ξ<sub>2</sub>, exactly half of a bulk atom's bonds, so &ldquo;the energy required to transfer an atom from such a kink to the vapour phase is the evaporation energy per atom&rdquo; (p. 562). Adding an atom at a kink makes a new kink, which is why Kossel called it the repeatable step. An atom on the open terrace gains least, so a perfect flat face has to nucleate a whole new layer before it can grow.</p>
+    </div>
+  </div>
+  <p class="callout a">In a solid-solid transformation the &ldquo;vapour&rdquo; is the austenite and the extra cost of a misplaced atom on the terrace is far worse than a few broken bonds, for the reason in the next section. The ranking of sites survives: Aaronson et al. (1990) conclude that &ldquo;Kinks on the risers of superledges are probably the primary sites for diffusional transfer of atoms across interphase boundaries&rdquo; (p. 2369).</p>
+</section>
+
+<!-- ============ WHY ============ -->
+<section id="why">
+  <span class="eyebrow">3 · Why the terrace is stuck</span>
+  <h2>To move a coherent terrace one atom at a time you must put an atom where none can fit</h2>
+  <div class="grid2">
+    <div class="panel">
+      <svg id="stackSvg" class="fig" viewBox="0 0 440 300" role="img" aria-label="Stacking sequence across an fcc/hcp boundary before and after a two-layer ledge passes"></svg>
+      <div class="row"><button id="stackBtn" aria-pressed="false">Pass a two-layer ledge</button></div>
+    </div>
+    <div class="panel" style="align-content:start">
+      <p class="note">Aaronson's example is the excellently matching {0001}<sub>hcp</sub> ∥ {111}<sub>fcc</sub> boundary. Converting the fcc C layer at the interface into an hcp A layer &ldquo;requires the insertion of a substitutional atom into an already close-packed atomic plane, virtually an energetic impossibility&rdquo; (Aaronson et al. 2010, p. 251) <span class="tag src">Sourced</span>. So, in the theory, these boundaries are &ldquo;wholly immobile in the direction normal to themselves when the crystal structures of the matrix and precipitate are substantially different&rdquo;, and &ldquo;The origin of the immobility lies in the coherent regions rather than in the dislocations&rdquo; (p. 251).</p>
+      <p class="note">Porter makes the same point for any coherent or semicoherent face between different structures: &ldquo;continuous growth at the above type of interfaces will be very difficult, i.e. very low accommodation factors and low mobility are expected&rdquo; (Porter et al. 2009, p. 182). The way out is a ledge whose riser is disordered: &ldquo;atoms will be able to transfer more easily across the ledges than the immobile facets and interface migration is therefore effected by the transverse migration of the ledges&rdquo; (p. 183).</p>
+      <p class="note">For fcc→bcc, ferrite in austenite, the matching on {111}<sub>γ</sub> ∥ {110}<sub>α</sub> is poor, and whether it can support a misfit-dislocation structure at all was argued for years (Kinsman et al. 1975, p. 303). Section 8 gives the answer Rigsbee and Aaronson found.</p>
+    </div>
+  </div>
+  <p class="callout">Consequence for shape: a face that moves only by ledges is slow; a disordered face is fast. &ldquo;The boundary with the large inter-ledge spacing migrates more slowly than that of any of the others … and result in a plate or disc-shaped precipitate morphology&rdquo; (Aaronson et al. 2010, p. 252). Porter adds that &ldquo;if there are problems of ledge nucleation the easier growth of the incoherent plate edges may lead to a larger aspect ratio than the equilibrium&rdquo; (p. 184). That is the morphological theory in two sentences.</p>
+</section>
+
+<!-- ============ MOVING ============ -->
+<section id="moving">
+  <span class="eyebrow">4 · A ledged face moving</span>
+  <h2>Thickening rate = ledge height × ledge velocity ÷ ledge spacing</h2>
+  <p>&ldquo;The rate of migration or growth of this boundary in the direction normal to the broad faces of the ledges is G<sub>t</sub> = νh&rdquo;, with ν the number of ledges passing a fiducial line per unit time, ν = V/b, so G<sub>t</sub> = hV/b (Aaronson et al. 2010, eq. 3.392–3.394, p. 409) <span class="tag src">Sourced</span>. Porter writes the same thing as v = uh/λ (eq. 5.34, p. 283). Watch a fiducial line: the face sits still, then jumps by h each time a riser passes.</p>
+  <div class="panel">
+    <canvas id="ledgeCv" height="230" aria-label="Animated ferrite broad face with ledges moving across it"></canvas>
+    <canvas id="stairCv" height="170" aria-label="Thickness at the fiducial line against time"></canvas>
+    <div class="ctrl"><label for="lh">Ledge height h</label><input id="lh" type="range" min="4" max="30" step="1" value="12"><output id="lho"></output></div>
+    <div class="ctrl"><label for="lb">Mean spacing b</label><input id="lb" type="range" min="30" max="300" step="5" value="110"><output id="lbo"></output></div>
+    <div class="ctrl"><label for="lv">Ledge velocity V</label><input id="lv" type="range" min="10" max="120" step="1" value="50"><output id="lvo"></output></div>
+    <div class="row">
+      <button id="regBtn" aria-pressed="true">Steady supply</button>
+      <button id="irrBtn" aria-pressed="false">Irregular supply</button>
+      <button id="playBtn" aria-pressed="true">Pause</button>
+      <button id="resetBtn">Reset</button>
+    </div>
+    <div class="readout">
+      <div><span class="k">hV/b (mean rate)</span><span class="v" id="rMean">–</span></div>
+      <div><span class="k">ledges passed</span><span class="v" id="rN">0</span></div>
+      <div><span class="k">time standing still</span><span class="v" id="rStill">–</span></div>
+    </div>
+    <p class="note">Units are arbitrary pixels and seconds; the point is the shape. With irregular supply the spacing is drawn from an exponential distribution with mean b, which is my choice <span class="tag own">Beyond the papers</span>. It reproduces the &ldquo;flats&rdquo; of Laird and Aaronson's Al–Ag record (Porter p. 284; Aaronson et al. 2010, Fig. 3.130, p. 420): &ldquo;the thickening rate is not constant implying that ledge nucleation is rate controlling&rdquo; (Porter p. 284).</p>
+  </div>
+  <p class="callout c">Two consequences fall straight out of hV/b. First, the face is never as fast as a disordered planar boundary would be with the same carbon to shed, unless the ledges are packed close. Second, nothing in the formula says ledges arrive on schedule. &ldquo;With the exception of spiral growth, however, none of these mechanisms can maintain a supply of ledges with constant λ&rdquo; (Porter p. 284). Section 7 lists the supply mechanisms.</p>
+</section>
+
+<!-- ============ SPEED ============ -->
+<section id="speed">
+  <span class="eyebrow">5 · How fast a ledge runs</span>
+  <h2>A ledge riser is a tiny plate edge, and carbon diffusion around it sets its speed</h2>
+  <p>The first estimate simply reused the Zener–Hillert plate-lengthening equation with the tip radius set to the ledge height, V = DΔx/[4h(…)] (Aaronson et al. 2010, eq. 3.395–3.396, p. 410). Jones and Trivedi solved the real geometry: a square riser, no flux into the terraces. With no interface barrier, V = D(x<sup>γα</sup> − x<sub>0</sub>) / [α(p)·h·(x<sup>γα</sup> − x<sup>αγ</sup>)], where p = Vh/2D is the Péclet number and α(p) an effective diffusion distance (eq. 3.417, p. 413; the same form as Kinsman et al. 1975, eq. 1, p. 312) <span class="tag src">Sourced</span>. Writing Ω for the supersaturation in the bracket ratio, this is Ω = 2pα(p), the relation Enomoto (1994, p. 1952) also uses.</p>
+  <div class="grid2">
+    <div class="panel">
+      <div class="fig" style="min-height:320px"><svg id="jtSvg" role="img" aria-label="Péclet number against supersaturation for a single ledge at several interface-control parameters"></svg></div>
+      <p class="note">Curves read off Jones &amp; Trivedi's figure as reproduced in Aaronson et al. (2010), Fig. 3.127, p. 416. q = μ<sub>0</sub>(c<sup>αβ</sup><sub>α</sub> − c<sup>βα</sup><sub>β</sub>)/(2D/h): q = ∞ is pure diffusion control, small q is interface (riser) control (p. 415).</p>
+    </div>
+    <div class="panel" style="align-content:start">
+      <div class="ctrl"><label for="om">Supersaturation Ω</label><input id="om" type="range" min="0.04" max="0.95" step="0.01" value="0.30"><output id="omo"></output></div>
+      <div class="row" id="qBtns" role="group" aria-label="Interface-control parameter q"></div>
+      <div class="readout">
+        <div><span class="k">p = Vh/2D</span><span class="v" id="pOut">–</span></div>
+        <div><span class="k">V·h/D</span><span class="v" id="vhOut">–</span></div>
+        <div><span class="k">G<sub>t</sub>·b/D</span><span class="v" id="gbOut">–</span></div>
+        <div><span class="k">α(p), if q = ∞</span><span class="v" id="aOut">–</span></div>
+      </div>
+      <p class="note" id="jtNote"></p>
+      <p class="note">Note the third readout. V ∝ 1/h, so G<sub>t</sub> = hV/b = 2Dp/b does not depend on ledge height at all, only on spacing. Porter's eq. 5.36 says the same: &ldquo;the thickening rate is independent of h&rdquo; and &ldquo;inversely proportional to the interledge spacing λ&rdquo; (p. 284) <span class="tag src">Sourced</span>. Tall ledges run slowly; short ones run fast; per unit time the face gains the same.</p>
+    </div>
+  </div>
+  <div class="pair">
+    <div>
+      <h3>When ledges get close</h3>
+      <p class="note">Each riser drags a carbon field behind it, further along the lower terrace than the upper. Jones and Trivedi (1975) found that &ldquo;Since Q<sub>L</sub> is always less than Q<sub>T</sub> when the two ledges are diffusionally interacting, the trailing ledge will catch up with and merge into the leading ledge&rdquo;, and that &ldquo;experimentally observed quite high ledges, in some cases, may have achieved these heights through merger during growth&rdquo; (Aaronson et al. 2010, p. 416–417) <span class="tag src">Sourced</span>. Fields first touch at b/λ<sub>0</sub> = 1.54, with λ<sub>0</sub>/h rising steeply with α: about 2 at α = 1 and about 50 at α ≈ 2.2 (Fig. 3.125, p. 415, read off).</p>
+    </div>
+    <div>
+      <h3>Spiral and nucleated supply</h3>
+      <p class="note">For a spiral source, Burton, Cabrera and Frank give G<sub>s</sub> = ωh/2π with ω = V/2r* (eq. 3.419–3.420, p. 418). For repeated two-dimensional nucleation, G = hAJ* when a ledge sweeps the whole face before the next nucleates, and G ∝ J*<sup>1/3</sup> independent of area when nucleation is fast (Cahn, Hillig and Sears, eq. 3.425, p. 419). Two-dimensional nucleation on a perfect coherent terrace is &ldquo;considered the most basic as well as the last resort&rdquo; (p. 389).</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ FERRITE ============ -->
+<section id="ferrite">
+  <span class="eyebrow">6 · Ferrite sideplates, measured</span>
+  <h2>Kinsman, Eichen and Aaronson: ledges microns high, microns apart, running at diffusion-controlled speed</h2>
+  <p>Four high-purity Fe–C alloys, 0.11–0.41 wt% C, transformed at 700–810 °C on a thermionic emission microscope (Kinsman et al. 1975, p. 303, 316). The instrument resolved about 500 Å, so only tall ledges could be followed (Aaronson et al. 2010, p. 422). Pick one of their measured ledges and a spacing; the calculator gives G<sub>t</sub> = hV/b and lays it against the thickening rates they measured.</p>
+  <div class="grid2">
+    <div class="panel">
+      <div class="fig" style="min-height:300px"><svg id="kSvg" role="img" aria-label="Thickening rate against ledge spacing for a measured ferrite ledge, with measured thickening ranges"></svg></div>
+      <p class="note">Bands: early-stage G<sub>t</sub> = 5 × 10<sup>−5±1</sup> cm s<sup>−1</sup>; later 10<sup>−6</sup> to 3 × 10<sup>−5</sup>, averaging about 5 × 10<sup>−6</sup> cm s<sup>−1</sup> (Kinsman et al. 1975, p. 306).</p>
+    </div>
+    <div class="panel" style="align-content:start">
+      <label class="note" for="kRow">Ledge (Kinsman et al. 1975, Table II, p. 306)</label>
+      <select id="kRow"></select>
+      <div class="row" role="group" aria-label="Which velocity"><button id="vMeas" aria-pressed="true">Measured V</button><button id="vCalc" aria-pressed="false">Calculated V (volume diffusion)</button></div>
+      <div class="ctrl"><label for="kb">Spacing b</label><input id="kb" type="range" min="-1" max="2.3" step="0.01" value="0.4"><output id="kbo"></output></div>
+      <div class="readout">
+        <div><span class="k">G<sub>t</sub> = hV/b</span><span class="v" id="kG">–</span></div>
+        <div><span class="k">b for early mean</span><span class="v" id="kBe">–</span></div>
+        <div><span class="k">b for late mean</span><span class="v" id="kBl">–</span></div>
+      </div>
+      <p class="note">Kinsman's own back-calculated spacings: early stage &ldquo;b ranges from 0.3 to 8 × 10<sup>−4</sup> cm and averages about 2 × 10<sup>−4</sup> cm, while during the later stage b varies from 0.4 to 10 × 10<sup>−3</sup> cm and has an average value of roughly 2 × 10<sup>−3</sup> cm&rdquo; (p. 312–313). Replication TEM gave heights 0.03–1.2 µm and spacings 0.2–13.5 µm (Table III, p. 310). The calculator lands in the same window, which is the paper's point.</p>
+    </div>
+  </div>
+  <div class="tablewrap"><table id="kTab"></table></div>
+  <div class="pair">
+    <div>
+      <h3>What the measurements established</h3>
+      <ul class="tight note">
+        <li>Thickening is not volume-diffusion controlled: kinetics &ldquo;always become slower at later reaction times, frequently exhibit the wrong growth law (i.e., non-parabolic) and sometimes develop &lsquo;flats&rsquo;&rdquo; (p. 312).</li>
+        <li>Single ledges lengthen at about the carbon-diffusion rate: &ldquo;the lengthening rate of ferrite ledges is controlled by the volume diffusion of carbon in austenite, and therefore … the edges of these ledges have a disordered structure or its equivalent&rdquo; (p. 312). Measured/calculated ratios in Table II run 1.2–4.8, which the authors put down to ledges running at an angle to the polished surface.</li>
+        <li>Ledges are huge and messy: heights 4.2 × 10<sup>−6</sup> to 1.6 × 10<sup>−4</sup> cm (p. 315); risers &ldquo;usually did not achieve perpendicularity&rdquo; (p. 308); spacing grows by about an order of magnitude with time (p. 313).</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Where they come from on a sideplate</h3>
+      <p class="note">&ldquo;Evidence was found … that ledges tend to originate in the filleted region where a secondary sideplate evolves from a grain boundary allotriomorph&rdquo; (p. 310) <span class="tag src">Sourced</span>. Their Fig. 7(c) shows ledges on the flat face of a sawtooth &ldquo;clearly emerge from the fillet region at the grain boundary&rdquo;, and Fig. 7(b) shows superledges forming &ldquo;periodically by pile-up of small ledges&rdquo; (p. 307). The fillet, where an allotriomorph turns into a plate, is exactly the junction your thesis is about.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ SOURCES OF LEDGES ============ -->
+<section id="sources-of">
+  <span class="eyebrow">7 · Where ledges come from</span>
+  <h2>Eleven proposed sources, two seen on proeutectoid ferrite</h2>
+  <p>Aaronson's 1974 table, reproduced in Aaronson et al. (2010), Table 3.7, p. 390 <span class="tag src">Sourced</span>. &ldquo;The pattern … of a wide variety of sources is now well confirmed. However, the ability to predict in advance the sources that are likely to be important for experiment remains limited&rdquo; (p. 389).</p>
+  <div class="row"><button id="fAll" aria-pressed="true">All sources</button><button id="fFe" aria-pressed="false" style="--c:var(--tip)">Evidence in α Fe–C</button></div>
+  <div class="tablewrap"><table id="srcTab"></table></div>
+  <p class="note">The two Fe–C entries are the ones to keep in mind: a ledge created where the volume change distorts the boundary (&ldquo;Observations on the broad faces of ferrite plates suggest that this mechanism is operative but are not sufficiently detailed to provide firm proof&rdquo;, p. 394), and the allotriomorph–sideplate junction (&ldquo;fairly well confirmed for proeutectoid ferrite sideplates&rdquo;, but &ldquo;very high resolution TEM confirmation of this mechanism, which is virtually impossible to achieve in ordinary steels, but may be possible in duplex stainless steels, is still required&rdquo;, p. 394).</p>
+</section>
+
+<!-- ============ KINDS ============ -->
+<section id="kinds">
+  <span class="eyebrow">8 · Growth ledges, structural ledges, disconnections</span>
+  <h2>Not every step on the interface is a step that moves it</h2>
+  <div class="rules">
+    <div class="rule"><span class="k">Growth ledge</span><b>Moves the interface</b><p class="note">Disordered riser, coherent or partly coherent terraces; tens of nm to µm high on ferrite (Kinsman et al. 1975, p. 315). Porter: &ldquo;growth ledges are usually hundreds of atom layers high&rdquo; (p. 183).</p></div>
+    <div class="rule"><span class="k">Structural ledge</span><b>Improves the fit, does not move</b><p class="note">Rigsbee and Aaronson imaged ferrite plate broad faces in Fe–0.62C–2.0Si with weak-beam TEM: misfit dislocations 15–25 Å apart and &ldquo;arrays of parallel structural ledges spaced ca. 22 to 90 Å apart … The structural ledges are triatomic in height&rdquo; (1979, p. 365). Aaronson et al.: such ledges &ldquo;probably cannot contribute to the growth process&rdquo;; they raise coherency until misfit dislocations can take up the rest (2010, p. 397).</p></div>
+    <div class="rule"><span class="k">Disconnection</span><b>A step that is also a dislocation</b><p class="note">Howe, Pond &amp; Hirth: the combined defect &ldquo;has been considered before and identified with one of its components as either a transformation dislocation or growth ledge&rdquo; (2009, p. 794). Late in plate growth, supersteps up to 0.1 µm high whose net Burgers vector is tiny are &ldquo;tantamount to a pure step as implied by the definition of a growth ledge&rdquo; (p. 809). The shape-strain side is in the <a href="deformation-plasticity.html">deformation lesson</a>; the habit-plane tilt in the <a href="ks-variant-atlas.html">KS atlas</a>.</p></div>
+  </div>
+  <p class="callout a">Why this matters for ferrite: Rigsbee and Aaronson's structure answered the old objection (Kinsman p. 303) that fcc/bcc misfit is too large for a dislocation interface. With structural ledges the {111}<sub>γ</sub>/{110}<sub>α</sub> face is partly coherent after all, which is what the ledge mechanism needs. They added: &ldquo;The misfit dislocation structure is always sessile with respect to glide out of the interface … hence, it is mechanistically impossible for ferrite plates to thicken by a martensitic mechanism&rdquo; (p. 365).</p>
+</section>
+
+<!-- ============ TIP ============ -->
+<section id="tip">
+  <span class="eyebrow">9 · The plate tip</span>
+  <h2>Treat the Widmanstätten tip as a pair of ledges and lengthening looks different</h2>
+  <p>Militzer, Hutchinson, Zurob and Miyamoto summarise the usual split: broad faces move by ledges, &ldquo;On the other hand, the tip of the plate is assumed to be an incoherent, high mobility interface&rdquo; (Militzer et al. 2022, p. 7) <span class="tag src">Sourced</span>. Enomoto (1994) tried the alternative: &ldquo;the plate tip is assumed to consist of a pair of single ledges, the height being equal to the observed tip radius&rdquo; (p. 1951). He then compared Atkinson's single-ledge solution with the disordered-tip models.</p>
+  <div class="grid2">
+    <div class="panel">
+      <div class="fig" style="min-height:320px"><svg id="tipSvg" role="img" aria-label="Dimensionless lengthening velocity against supersaturation for Ivantsov, Zener–Hillert and ledge models"></svg></div>
+      <p class="note">Ivantsov, Ω = √(πp)·e<sup>p</sup>·erfc(√p), and Zener–Hillert, p = Ω/8(1 − Ω), are computed from Enomoto's Table I (p. 1951). The ledge curve is Atkinson's (1981) single-ledge solution read off Enomoto's Fig. 6 (p. 1951). Vertical axis is vρ/D = 2p, with ρ the tip radius or ledge height.</p>
+    </div>
+    <div class="panel" style="align-content:start">
+      <div class="ctrl"><label for="tom">Supersaturation Ω</label><input id="tom" type="range" min="0.03" max="0.98" step="0.01" value="0.30"><output id="tomo"></output></div>
+      <div class="readout">
+        <div><span class="k">Ivantsov</span><span class="v" id="tIv">–</span></div>
+        <div><span class="k">Zener–Hillert</span><span class="v" id="tZH">–</span></div>
+        <div><span class="k">Ledge pair (Atkinson)</span><span class="v" id="tAt">–</span></div>
+        <div><span class="k">ledge ÷ Ivantsov</span><span class="v" id="tR">–</span></div>
+      </div>
+      <p class="note">&ldquo;Whereas the ledgewise lengthening is faster at low supersaturations, it becomes remarkably smaller than the theories of the growth of a disordered plate tip at high supersaturations … the difference between the two models becomes more than an order of magnitude at very high supersaturations&rdquo; (Enomoto 1994, p. 1952). The reason: no atoms attach to a ledge terrace, so the riser escapes the side-flux that slows an Ivantsov tip at low Ω, but a flat riser cannot use the &ldquo;point effect of diffusion&rdquo; that a parabolic tip enjoys at high Ω (p. 1952).</p>
+      <p class="note">Against Simonen et al.'s Fe–C data at 700 °C, &ldquo;both Trivedi and computer simulation agree very well with experiment&rdquo;; at 450 °C single ledge, Zener–Hillert and Trivedi all agree (p. 1953). So lengthening data alone do not decide between a ledged and a disordered tip.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ MORPH ============ -->
+<section id="morph">
+  <span class="eyebrow">10 · Ledges and the morphology change</span>
+  <h2>Slow ledges crowd near the boundary; fast ledges run away and make a plate</h2>
+  <p>Enomoto offered a ledge explanation for the allotriomorph-to-plate change that stays inside carbon diffusion control: &ldquo;At small supersaturations, the velocity of ledges is expected to be small. Then, the overlap of diffusion field of ledges occurs extensively, and hence, ledges stay near the grain boundary. In contrast, at larger supersaturations, several first-formed ledges can move fast and form a plate-like protuberance. Late-nucleated ledges see a somewhat smaller supersaturation and are likely to form allotriomorphs.&rdquo; And: &ldquo;the critical supersaturation at which the motion of ledges switches from the low to high supersaturation regime depends on the ledge nucleation rate&rdquo; (Enomoto 1994, p. 1949) <span class="tag src">Sourced</span>.</p>
+  <div class="panel">
+    <canvas id="morphCv" height="260" aria-label="Toy simulation of ledges emitted from a grain-boundary nucleus"></canvas>
+    <div class="ctrl"><label for="mo">Supersaturation Ω</label><input id="mo" type="range" min="0.06" max="0.5" step="0.01" value="0.30"><output id="moo"></output></div>
+    <div class="ctrl"><label for="mt">Ledge supply interval</label><input id="mt" type="range" min="0" max="2.3" step="0.05" value="1.2"><output id="mto"></output></div>
+    <div class="row"><button id="mRun">Run again</button></div>
+    <div class="readout">
+      <div><span class="k">length ÷ thickness</span><span class="v" id="mAsp">–</span></div>
+      <div><span class="k">ledges emitted</span><span class="v" id="mN">–</span></div>
+      <div><span class="k">mergers</span><span class="v" id="mM">–</span></div>
+      <div><span class="k">λ<sub>0</sub>/h at this Ω</span><span class="v" id="mL">–</span></div>
+    </div>
+    <p class="warn"><span class="tag own">Beyond the papers</span> This is my toy, not Enomoto's simulation. Ingredients: ledges of unit height are emitted from the grain boundary at a fixed interval (in units of h²/D); each runs at V = 2Dp/h with p from the q = ∞ Jones–Trivedi curve; a ledge with another within λ<sub>0</sub> behind it is slowed by the ratio Q<sub>L</sub>/Q<sub>0</sub>, and the follower by Q<sub>T</sub>/Q<sub>0</sub>, read off Figs. 3.125 and 3.129 (Aaronson et al. 2010, p. 415, 418) and scaled by λ<sub>0</sub>; touching ledges merge and their height adds. There is no far-field carbon build-up and no impingement. It is there to make Enomoto's sentence visible, not to predict an aspect ratio.</p>
+  </div>
+  <p class="callout">Read it as a competition between two rates: how fast ledges are made at the boundary and how fast they leave. When they leave slowly they pile up and thicken the crystal next to the boundary; when they leave fast the first few make a thin, long protuberance. Enomoto adds a crystallographic condition: &ldquo;Widmanstätten plates grow invariably in the matrix grain which has a definite orientation relationship with the precipitate plate&rdquo;, where ledges of one orientation can migrate together, whereas with an irrational relationship ledges form in many orientations and &ldquo;behave as in the effectively low supersaturation regime&rdquo; (p. 1949).</p>
+</section>
+
+<!-- ============ DEBATE ============ -->
+<section id="debate">
+  <span class="eyebrow">11 · Ledges vs shear</span>
+  <h2>What the ledge evidence does and does not settle about Widmanstätten ferrite</h2>
+  <div class="pair">
+    <div>
+      <h3>The diffusional reading</h3>
+      <p class="note">Kinsman et al. ruled out ledges that lengthen by shear: heights of 42 nm to 1.6 µm &ldquo;require that many carbon atoms located in the high carbon austenite in contact with the edge of the ledge undergo simultaneous diffusional jumps as the ledge advances by the shear transformation of the essentially immobile iron atoms … Such a diffusional process is grossly implausible&rdquo; (1975, p. 315). They also found most surface reliefs were tents or more complex shapes, not the invariant-plane strain, and derived them from &ldquo;atom-by-atom additions to the lengthening ferrite ledges&rdquo; (p. 316).</p>
+      <p class="note">Aaronson (1993) puts the distinction in the kinks: &ldquo;diffusional kinks appear to be nonconservative and sessile (and therefore resist immediate transmission of elastic shear strain energy), whereas those associated with martensitic growth must be conservative and glissile&rdquo; (p. 242).</p>
+    </div>
+    <div>
+      <h3>Why it stays open</h3>
+      <p class="note">The displacive school reads the same plates as paraequilibrium growth by a coordinated shear, with carbon diffusing ahead; that view is behind Bhadeshia's Ws and the 50 J mol<sup>−1</sup> stored energy used in your Ws estimates, and is laid out in the <a href="deformation-plasticity.html">deformation lesson</a> and the <a href="widmanstatten-transition.html">Widmanstätten lesson</a>. Howe, Pond and Hirth's disconnections make the choice less binary: one step can carry a composition change and a shape change together. Aaronson et al. (1990) themselves say that obeying the invariant-plane-strain relief and the martensite crystallography is &ldquo;an unsatisfactory means of distinguishing between these two fundamentally different atomic growth mechanisms&rdquo; (p. 2369).</p>
+      <p class="note"><span class="tag own">Beyond the papers</span> My reading: the ledge papers settle how the broad faces thicken (ledgewise, at about carbon-diffusion speed) far better than they settle what happens at the tip or what the step does to the iron lattice as it passes.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ THESIS ============ -->
+<section id="thesis">
+  <span class="eyebrow">12 · Your thesis</span>
+  <h2>Where ledges show up in an allotriomorph-to-Widmanstätten study</h2>
+  <div class="rules">
+    <div class="rule"><span class="k">In-situ confocal</span><b>Superledges are big enough to see</b><p class="note">Kinsman's ledges were 0.04–1.6 µm high and 0.2–13.5 µm apart, and sideplate thickening came in steps with flats lasting seconds. Those were seen at about 50 nm resolution. <span class="tag own">Beyond the papers</span> A hot-stage confocal at sub-micron lateral resolution should catch the tallest superledges and the stop-go thickening on a sideplate's broad face if the plate lies edge-on to the surface; single small ledges would be out of reach. Worth checking against the confocal Widmanstätten papers already cited in the EBSD lesson.</p></div>
+    <div class="rule"><span class="k">Interrupted holds</span><b>Look at the fillet</b><p class="note">Your plan interrupts Fe–0.25C–1.5Mn at 650 °C at ~10% transformed to see what forms first. Kinsman's observation that ledges &ldquo;tend to originate in the filleted region where a secondary sideplate evolves from a grain boundary allotriomorph&rdquo; (p. 310) gives a concrete thing to image there. Spanos and Hall's competing result is the next card.</p></div>
+    <div class="rule"><span class="k">Competing picture</span><b>Fillet ledges or sympathetic nucleation?</b><p class="note">Spanos and Hall (Fe–0.12C–3.3Ni, 550–675 °C) found that secondary sideplates and their allotriomorphs &ldquo;are not composed of monolithic single crystals formed by a morphological instability mechanism but are instead composed of multiple crystals formed by individual nucleation events&rdquo; (1996, p. 1519). A ledge emerging from a fillet needs one crystal; sympathetic nucleation gives a ferrite/ferrite boundary. Your in-situ EBSD at the fillet can tell these apart by misorientation (see the <a href="sympathetic-nucleation.html">sympathetic nucleation</a> lesson).</p></div>
+    <div class="rule"><span class="k">Mn</span><b>Kinsman's alloys had none</b><p class="note">All of the measured ferrite ledge kinetics are from high-purity Fe–C (Kinsman et al. 1975, Table I, p. 303: ≤0.01 wt% Mn). In Fe–C–Mn the riser is where Mn can segregate and drag; Bréchet and Purdy (2005) treat &ldquo;a solute which is attracted to the ledge, and which is also rejected into the parent phase by volume diffusion&rdquo; (p. 7). How large that is for 1.5Mn is not something your library answers. Ω for your alloys would need the PE/NPLE tie-lines, which come from Thermo-Calc on your Mac, not from this page.</p></div>
+    <div class="rule"><span class="k">Morphology</span><b>Enomoto's switch is testable</b><p class="note">Enomoto ties the allotriomorph/plate switch to a supersaturation threshold that moves with ledge nucleation rate (p. 1949). <span class="tag own">Beyond the papers</span> If that is right, a hold just above and just below the transition should differ in how far ledges on the first ferrite have run from the boundary, not only in final shape. Your 700/650/600 °C series on the Widmanstätten heat spans that.</p></div>
+    <div class="rule"><span class="k">Dilatometry</span><b>Too averaged to see ledges</b><p class="note"><span class="tag own">Beyond the papers</span> A dilatometer integrates thousands of grains, so stop-go thickening of single plates averages out. What it can give is the overall rate to set against a ledge-limited model, once ledge spacing is known from microscopy.</p></div>
+  </div>
+</section>
+
+<!-- ============ OPEN ============ -->
+<section id="open">
+  <span class="eyebrow">13 · Open questions</span>
+  <h2>What this page could not settle</h2>
+  <ol class="tight">
+    <li>Is the Widmanstätten tip ledged or disordered? Enomoto's pair-of-ledges tip fits Simonen's 700 °C data no worse than Trivedi's disordered tip (p. 1953); lengthening data alone don't choose.</li>
+    <li>Are Kinsman's micron-high ledges single steps or bunches of small ones? Aaronson et al. ask the same: &ldquo;It would be interesting to ascertain … whether such huge super-ledges are actually composed of large numbers of much smaller ledges&rdquo; (2010, p. 395).</li>
+    <li>What sets ledge spacing on ferrite, and why it grows by about ten times with time (Kinsman p. 313)? No source in your library predicts b from first principles.</li>
+    <li>How Mn at the riser changes ledge velocity in Fe–C–Mn, and whether that differs between the allotriomorph and the plate.</li>
+    <li>The fillet-ledge picture (Kinsman 1975) and the multi-crystal picture (Spanos &amp; Hall 1996) of secondary sideplates are not reconciled in your library.</li>
+    <li>Papers cited here only through Aaronson et al. (2010), Porter or Christian, and worth adding to the wishlist: Jones &amp; Trivedi, <i>J. Appl. Phys.</i> 42 (1971) 4299 and <i>J. Cryst. Growth</i> 29 (1975) 155; Laird &amp; Aaronson, <i>Acta Metall.</i> 17 (1969) 505; Atkinson, <i>Proc. R. Soc. Lond.</i> A378 (1981) 351; Burton, Cabrera &amp; Frank, <i>Phil. Trans.</i> A243 (1950) 299; Enomoto's 1987 ledge simulations in <i>Acta Metall.</i> 35 (Militzer 2022, ref. 79); Weatherly, <i>Acta Metall.</i> 19 (1971) 181. Sankaran &amp; Laird (1974) and Hall et al. (1972) are already in your library and could deepen §5 and §8.</li>
+  </ol>
+</section>
+
+<!-- ============ SOURCES ============ -->
+<section id="refs">
+  <span class="eyebrow">Sources</span>
+  <h2>References</h2>
+  <ol class="refs">
+    <li>H.I. Aaronson, M. Enomoto, J.K. Lee, <i>Mechanisms of Diffusional Phase Transformations in Metals and Alloys</i>, CRC Press, 2010. Ch. 3: p. 249–252, 386–397, 409–422 (incl. reproduced figures of Jones &amp; Trivedi 1971/1975, Laird &amp; Aaronson 1969, Kinsman et al. 1975; Table 3.7 from Aaronson 1974).</li>
+    <li>D.A. Porter, K.E. Easterling, M.Y. Sherif, <i>Phase Transformations in Metals and Alloys</i>, 3rd ed., CRC Press, 2009. p. 182–184, 283–284, 349.</li>
+    <li>J.W. Christian, <i>The Theory of Transformations in Metals and Alloys</i>, Part I, Pergamon, 2002. p. 562, 580–581.</li>
+    <li>K.R. Kinsman, E. Eichen, H.I. Aaronson, &ldquo;Thickening kinetics of proeutectoid ferrite plates in Fe-C alloys,&rdquo; <i>Metall. Trans. A</i> 6A (1975) 303–317. p. 303, 306, 307, 308, 310, 312, 313, 315, 316.</li>
+    <li>J.M. Rigsbee, H.I. Aaronson, &ldquo;The interfacial structure of the broad faces of ferrite plates,&rdquo; <i>Acta Metall.</i> 27 (1979) 365–376. p. 365.</li>
+    <li>M. Enomoto, &ldquo;Thermodynamics and kinetics of the formation of Widmanstätten ferrite plates in ferrous alloys,&rdquo; <i>Metall. Mater. Trans. A</i> 25A (1994) 1947–1955. p. 1949, 1951, 1952, 1953.</li>
+    <li>J.M. Howe, R.C. Pond, J.P. Hirth, &ldquo;The role of disconnections in phase transformations,&rdquo; <i>Prog. Mater. Sci.</i> 54 (2009) 792–838. p. 794, 809.</li>
+    <li>H.I. Aaronson, &ldquo;Atomic mechanisms of diffusional nucleation and growth and comparisons with their counterparts in shear transformations,&rdquo; <i>Metall. Trans. A</i> 24A (1993) 241–276. p. 241–242.</li>
+    <li>H.I. Aaronson, T. Furuhara, J.M. Rigsbee, W.T. Reynolds Jr., J.M. Howe, &ldquo;Crystallographic and mechanistic aspects of growth by shear and by diffusional processes,&rdquo; <i>Metall. Trans. A</i> 21A (1990) 2369–2409. p. 2369.</li>
+    <li>M. Militzer, C. Hutchinson, H. Zurob, G. Miyamoto, &ldquo;Modelling of the diffusional austenite-ferrite transformation,&rdquo; <i>Int. Mater. Rev.</i> (2022), doi:10.1080/09506608.2022.2126257. p. 7.</li>
+    <li>G. Spanos, M.G. Hall, &ldquo;The formation mechanism(s), morphology, and crystallography of ferrite sideplates,&rdquo; <i>Metall. Mater. Trans. A</i> 27A (1996) 1519–1534. p. 1519.</li>
+    <li>Y. Bréchet, G. Purdy, &ldquo;A self-consistent treatment of precipitate growth via ledge migration in the presence of interfacial dissipation,&rdquo; <i>Scripta Mater.</i> 52 (2005) 7–10. p. 7.</li>
+    <li>H.I. Aaronson, M. Enomoto et al., &ldquo;Sympathetic nucleation: an overview,&rdquo; <i>Mater. Sci. Eng. B</i> 32 (1995) 107–123 (Shewmon's terraces, p. 108), as used in the sympathetic nucleation lesson.</li>
+  </ol>
+</section>
+</div>
+
+<script>
+(function(){
+"use strict";
+var $=function(id){return document.getElementById(id);};
+var DPR=Math.min(2,window.devicePixelRatio||1);
+function css(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim()||"#a8650a";}
+function lin(pts,x){if(x<=pts[0][0])return pts[0][1];for(var i=1;i<pts.length;i++){if(x<=pts[i][0]){var a=pts[i-1],b=pts[i];return a[1]+(b[1]-a[1])*(x-a[0])/(b[0]-a[0]);}}return pts[pts.length-1][1];}
+function fmt(v,d){if(!isFinite(v))return "–";if(v===0)return "0";var a=Math.abs(v);if(a>=1e4||a<1e-3)return v.toExponential(d===undefined?2:d-1).replace("e","×10^").replace(/\^\+?(-?)0*(\d+)/,"^$1$2").replace(/\^(-?\d+)/,function(m,e){return sup(e);});return v.toPrecision(d||3).replace(/\.?0+$/,function(m){return m.indexOf(".")>=0?"":m;});}
+function sup(s){var m={"-":"⁻","0":"⁰","1":"¹","2":"²","3":"³","4":"⁴","5":"⁵","6":"⁶","7":"⁷","8":"⁸","9":"⁹"};return s.split("").map(function(c){return m[c]||c;}).join("");}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
+
+/* ---------- 1 timeline ---------- */
+var TL=[["1870s","Gibbs: steps on close-packed faces","--muted"],["1927","Kossel: the repeatable step at a kink","--austenite"],["1928","Stranski: deposition energies","--muted"],["1949","Frank: a screw dislocation never runs out","--carbide"],["1950","Burton, Cabrera & Frank: TLK kinetics","--carbide"],["1962","Aaronson: theory of precipitate morphology","--tip",1],["1965","Shewmon: ledge terraces as nucleation sites","--mart"],["1969","Laird & Aaronson: hot-stage TEM, stop-go plates","--ferrite"],["1971","Jones & Trivedi: diffusion field of one ledge","--austenite"],["1975","Kinsman, Eichen & Aaronson: ferrite sideplates","--tip",1],["1979","Rigsbee & Aaronson: triatomic structural ledges","--ferrite"],["1994","Enomoto: the plate tip as a pair of ledges","--carbide"],["2009","Howe, Pond & Hirth: disconnections","--mart"]];
+$("tl").innerHTML=TL.map(function(r,i){var y=34+i*40;return '<circle cx="60" cy="'+y+'" r="'+(r[3]?5:4)+'" style="fill:var('+r[2]+')"></circle><text x="76" y="'+(y-3)+'" style="fill:var(--muted);font:10px var(--mono)">'+r[0]+'</text><text x="76" y="'+(y+10)+'"'+(r[3]?' style="fill:var(--ferrite);font:600 11px var(--body)"':'')+'>'+esc(r[1])+'</text>';}).join("");
+
+/* ---------- 2 TLK ---------- */
+var SITES=[{n:1,name:"Corner of the crystal",a:2,b:4,x:470,y:96},{n:2,name:"Edge of the face",a:2,b:6,x:430,y:150},{n:3,name:"Open terrace (adatom)",a:2,b:8,x:300,y:200},{n:4,name:"End of a step",a:4,b:6,x:120,y:236},{n:5,name:"Along a step",a:4,b:12,x:250,y:136},{n:6,name:"Kink in a step",a:6,b:12,x:178,y:112}];
+var SN={1:"An atom on a crystal corner touches almost nothing. It leaves again at once.",2:"On the edge of the face it is a little better held, still far below a kink.",3:"A lone atom on the open terrace has one nearest neighbour below it: the worst stable site on a face. A flat face that has only these sites must nucleate a new layer.",4:"Where a step ends, the atom has two nearest neighbours: better than the terrace, worse than the step.",5:"Lying against a step: two nearest neighbours plus many second neighbours. Atoms diffuse along the step to a kink.",6:"In the kink: three nearest neighbours, half a bulk atom's. Adding the atom recreates the kink, so growth can repeat indefinitely."};
+var site=6;
+function drawTLK(){
+  var s=$("tlkSvg"),o=[];
+  // lower terrace (parallelogram) and raised upper terrace with a kinked step
+  o.push('<polygon points="40,250 330,250 500,110 210,110" style="fill:var(--gamma);stroke:var(--rule)"/>');
+  o.push('<polygon points="40,250 330,250 330,272 40,272" style="fill:var(--austenite);opacity:.55"/>');
+  o.push('<polygon points="330,250 500,110 500,132 330,272" style="fill:var(--austenite);opacity:.35"/>');
+  // upper terrace: back-left region, step runs from (100,232)->(190,158) then kink then ->(260,100)
+  o.push('<polygon points="40,250 96,250 96,236 176,170 200,170 200,156 270,98 210,98 210,110 40,250" style="fill:var(--carbide);opacity:.45"/>');
+  o.push('<polyline points="96,236 176,170 200,170 200,156 270,98" style="fill:none;stroke:var(--tip);stroke-width:2.5"/>');
+  o.push('<text x="70" y="150" style="font:12px var(--body);fill:var(--muted)">upper terrace</text><text x="330" y="232" style="font:12px var(--body);fill:var(--muted)">lower terrace</text><text x="214" y="190" style="font:12px var(--body);fill:var(--tip)">step (ledge)</text>');
+  SITES.forEach(function(t){var on=t.n===site;o.push('<g style="cursor:pointer" data-n="'+t.n+'"><rect x="'+(t.x-9)+'" y="'+(t.y-9)+'" width="18" height="18" rx="2" style="fill:'+(on?'var(--tip)':'var(--panel)')+';stroke:var(--ink);stroke-width:'+(on?2:1)+'"/><text x="'+t.x+'" y="'+(t.y+4)+'" text-anchor="middle" style="font:600 11px var(--mono);fill:'+(on?'#fff':'var(--ink)')+'">'+t.n+'</text></g>');});
+  s.innerHTML=o.join("");
+  s.querySelectorAll("g[data-n]").forEach(function(g){g.addEventListener("click",function(){site=+g.getAttribute("data-n");updTLK();});});
+}
+function updTLK(){
+  var r=+$("xi").value;$("xio").textContent=r.toFixed(2);
+  var kink=6+12*r;
+  $("bars").innerHTML=SITES.map(function(t){var e=t.a+t.b*r,w=Math.max(2,100*e/kink);return '<div style="display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr) 4.5em;gap:8px;align-items:center;font-size:13px'+(t.n===site?';font-weight:600':'')+'"><span>'+t.n+' · '+t.name+'</span><span style="background:var(--bg);border:1px solid var(--rule);border-radius:3px;height:14px"><span style="display:block;height:100%;width:'+w+'%;background:'+(t.n===site?'var(--tip)':'var(--austenite)')+';border-radius:2px"></span></span><span class="m" style="text-align:right">'+t.a+'Ξ₁+'+t.b+'Ξ₂</span></div>';}).join("")+'<p class="note">Bar length: energy gained relative to the kink, at Ξ₂/Ξ₁ = '+r.toFixed(2)+'.</p>';
+  var t=SITES[site-1];$("siteNote").innerHTML='<b>'+t.n+' · '+t.name+'</b>: gains '+t.a+'Ξ₁ + '+t.b+'Ξ₂ = '+(100*(t.a+t.b*r)/kink).toFixed(0)+'% of a kink. '+SN[site];
+  $("siteBtns").innerHTML=SITES.map(function(t){return '<button data-n="'+t.n+'" aria-pressed="'+(t.n===site)+'">'+t.n+'</button>';}).join("");
+  $("siteBtns").querySelectorAll("button").forEach(function(b){b.addEventListener("click",function(){site=+b.getAttribute("data-n");updTLK();});});
+  drawTLK();
+}
+$("xi").addEventListener("input",updTLK);updTLK();
+
+/* ---------- 3 stacking ---------- */
+var stackAfter=false;
+function drawStack(){
+  var L=["A","B","C","A","B","C","B","A","B","A"],R=["A","B","C","A","B","A","B","A","B","A"];
+  var o=[],y0=30,dy=24;
+  function col(x,arr,iface,lab){
+    arr.forEach(function(c,i){var y=y0+i*dy,h=i>=iface,ch=(arr===R&&stackAfter&&i===5);
+      o.push('<rect x="'+(x-34)+'" y="'+(y-14)+'" width="68" height="20" rx="3" style="fill:'+(h?'var(--carbide)':'var(--gamma)')+';opacity:'+(h?.55:1)+';stroke:'+(ch?'var(--tip)':'var(--rule)')+';stroke-width:'+(ch?2.5:1)+'"/><text x="'+x+'" y="'+(y+1)+'" text-anchor="middle" style="font:600 13px var(--mono);fill:var(--ink)">'+c+'</text>');});
+    var yi=y0+iface*dy-16;o.push('<line x1="'+(x-46)+'" x2="'+(x+46)+'" y1="'+yi+'" y2="'+yi+'" style="stroke:var(--tip);stroke-width:2;stroke-dasharray:5 3"/>');
+    o.push('<text x="'+x+'" y="'+(y0+arr.length*dy+4)+'" text-anchor="middle" style="font:12px var(--body);fill:var(--muted)">'+lab+'</text>');
+  }
+  col(120,L,6,"before");
+  if(stackAfter){col(320,R,4,"after the ledge passes");o.push('<text x="372" y="'+(y0+5*dy+1)+'" style="font:600 12px var(--body);fill:var(--tip)">C → A</text>');}
+  else o.push('<text x="320" y="'+(y0+5*dy)+'" text-anchor="middle" style="font:13px var(--body);fill:var(--muted)">press the button</text>');
+  o.push('<text x="20" y="'+(y0+1*dy)+'" style="font:12px var(--body);fill:var(--muted)">fcc</text><text x="20" y="'+(y0+8*dy)+'" style="font:12px var(--body);fill:var(--muted)">hcp</text>');
+  $("stackSvg").innerHTML=o.join("");
+}
+$("stackBtn").addEventListener("click",function(){stackAfter=!stackAfter;this.setAttribute("aria-pressed",stackAfter);this.textContent=stackAfter?"Show before":"Pass a two-layer ledge";drawStack();});
+drawStack();
+
+/* ---------- 4 ledge animation ---------- */
+var LA={ledges:[],t:0,next:0,rec:[[0,0]],T:0,passes:[],irr:false,play:true,last:null};
+function laReset(){LA.ledges=[];LA.t=0;LA.next=0;LA.rec=[[0,0]];LA.T=0;LA.passes=[];if(dimA){var v=+$('lv').value,n=Math.ceil((dimA.w/v)/0.05)+40;for(var i=0;i<n;i++)laStep(0.05);}}
+function sizeCv(cv){var w=cv.clientWidth||600,h=+cv.getAttribute("height");cv.width=Math.round(w*DPR);cv.height=Math.round(h*DPR);cv.style.height=h+"px";return {w:w,h:h};}
+var cvA=$("ledgeCv"),cvS=$("stairCv"),dimA,dimS;
+function laSize(){dimA=sizeCv(cvA);dimS=sizeCv(cvS);}
+function laOut(){var h=+$("lh").value,b=+$("lb").value,v=+$("lv").value;$("lho").textContent=h+" px";$("lbo").textContent=b+" px";$("lvo").textContent=v+" px/s";$("rMean").textContent=(h*v/b).toFixed(2)+" px/s";}
+function laStep(dt){
+  var h=+$("lh").value,b=+$("lb").value,v=+$("lv").value,W=dimA.w,xf=W/2;
+  LA.t+=dt;
+  while(LA.t>=LA.next){LA.ledges.push({x:v*(LA.t-LA.next)});var gap=LA.irr?-Math.log(1-Math.random()*0.999)*b:b;LA.next+=gap/v;}
+  LA.ledges.forEach(function(l){var x0=l.x;l.x+=v*dt;if(x0<xf&&l.x>=xf){LA.T+=h;LA.rec.push([LA.t,LA.T-h]);LA.rec.push([LA.t,LA.T]);LA.passes.push(LA.t);}});
+  LA.ledges=LA.ledges.filter(function(l){return l.x<W+10;});
+  if(LA.rec.length>400)LA.rec.splice(0,LA.rec.length-400);
+}
+function laDraw(){
+  var c=cvA.getContext("2d"),W=dimA.w,H=dimA.h,h=+$("lh").value,b=+$("lb").value,v=+$("lv").value;
+  c.setTransform(DPR,0,0,DPR,0,0);c.clearRect(0,0,W,H);
+  var n=LA.ledges.length,sc=Math.min(1,(H*0.62)/Math.max(h,h*n));
+  c.fillStyle=css("--gamma");c.fillRect(0,0,W,H);
+  var base=H-26,xs=LA.ledges.map(function(l){return l.x;}).sort(function(a,b){return a-b;});
+  // ferrite: height at x = base - sc*h*count(ledges with x_i > x)
+  c.beginPath();c.moveTo(0,H);var cnt=xs.length;c.lineTo(0,base-sc*h*cnt);
+  xs.forEach(function(x){c.lineTo(x,base-sc*h*cnt);cnt--;c.lineTo(x,base-sc*h*cnt);});
+  c.lineTo(W,base);c.lineTo(W,H);c.closePath();c.fillStyle=css("--ferrite");c.globalAlpha=.85;c.fill();c.globalAlpha=1;
+  c.strokeStyle=css("--tip");c.lineWidth=2;c.stroke();
+  c.setLineDash([4,4]);c.strokeStyle=css("--ink");c.lineWidth=1;c.beginPath();c.moveTo(W/2,8);c.lineTo(W/2,H);c.stroke();c.setLineDash([]);
+  c.fillStyle=css("--ink");c.font="12px "+css("--body");c.fillText("austenite (γ)",10,18);c.fillStyle="#fff";c.fillText("ferrite (α)",10,H-8);
+  c.fillStyle=css("--ink");c.fillText("fiducial line",W/2+6,20);c.fillText("ledges run →",W-96,18);
+  // stair plot
+  var s=cvS.getContext("2d"),Ws=dimS.w,Hs=dimS.h;s.setTransform(DPR,0,0,DPR,0,0);s.clearRect(0,0,Ws,Hs);
+  var span=20,t1=Math.max(span,LA.t),t0=t1-span,pad=36;
+  var vis=LA.rec.filter(function(p){return p[0]>=t0-1;}),Tmin=vis.length?vis[0][1]:0,Tmax=Math.max(Tmin+h*4,LA.T+h);
+  function X(t){return pad+(Ws-pad-8)*(t-t0)/span;}function Y(T){return Hs-22-(Hs-34)*(T-Tmin)/(Tmax-Tmin);}
+  s.strokeStyle=css("--rule");s.beginPath();s.moveTo(pad,6);s.lineTo(pad,Hs-22);s.lineTo(Ws-6,Hs-22);s.stroke();
+  s.fillStyle=css("--muted");s.font="11px "+css("--mono");s.fillText("time (last 20 s)",pad+4,Hs-6);s.save();s.translate(12,Hs-26);s.rotate(-Math.PI/2);s.fillText("thickness",0,0);s.restore();
+  // mean slope line through first visible point
+  if(vis.length){var p0=vis[0];s.setLineDash([5,4]);s.strokeStyle=css("--muted");s.beginPath();s.moveTo(X(p0[0]),Y(p0[1]));s.lineTo(X(t1),Y(p0[1]+h*v/b*(t1-p0[0])));s.stroke();s.setLineDash([]);}
+  s.strokeStyle=css("--tip");s.lineWidth=2;s.beginPath();var first=true;
+  vis.forEach(function(p){var x=X(Math.max(p[0],t0)),y=Y(p[1]);if(first){s.moveTo(x,y);first=false;}else s.lineTo(x,y);});
+  if(!first)s.lineTo(X(LA.t),Y(LA.T));s.stroke();
+  s.fillStyle=css("--muted");s.fillText("dashed: hV/b",Ws-100,14);
+  $("rN").textContent=LA.passes.length;
+  var mg=0;for(var i=1;i<LA.passes.length;i++)mg=Math.max(mg,LA.passes[i]-LA.passes[i-1]);$("rStill").textContent=LA.passes.length>1?"longest pause "+mg.toFixed(1)+" s":"–";
+}
+var reduce=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+function laLoop(ts){if(LA.last===null)LA.last=ts;var dt=Math.min(0.05,(ts-LA.last)/1000);LA.last=ts;if(LA.play){laStep(dt);laDraw();}requestAnimationFrame(laLoop);}
+["lh","lb","lv"].forEach(function(id){$(id).addEventListener("input",function(){laOut();laDraw();});});
+$("regBtn").addEventListener("click",function(){LA.irr=false;this.setAttribute("aria-pressed","true");$("irrBtn").setAttribute("aria-pressed","false");});
+$("irrBtn").addEventListener("click",function(){LA.irr=true;this.setAttribute("aria-pressed","true");$("regBtn").setAttribute("aria-pressed","false");});
+$("playBtn").addEventListener("click",function(){LA.play=!LA.play;this.textContent=LA.play?"Pause":"Play";this.setAttribute("aria-pressed",LA.play);});
+$("resetBtn").addEventListener("click",function(){laReset();laDraw();});
+laSize();laOut();laReset();
+if(reduce){LA.play=false;$("playBtn").textContent="Play";$("playBtn").setAttribute("aria-pressed","false");for(var k=0;k<400;k++)laStep(0.05);laDraw();}
+requestAnimationFrame(laLoop);
+
+/* ---------- generic SVG chart ---------- */
+function chart(svg,o){
+  var W=svg.clientWidth||svg.parentNode.clientWidth||500,H=svg.clientHeight||300,narrow=W<520;
+  var m={l:narrow?46:58,r:12,t:12,b:40},pw=W-m.l-m.r,ph=H-m.t-m.b;
+  function tx(v){return o.xlog?Math.log10(v):v;}function ty(v){return o.ylog?Math.log10(v):v;}
+  var x0=tx(o.xr[0]),x1=tx(o.xr[1]),y0=ty(o.yr[0]),y1=ty(o.yr[1]);
+  function X(v){return m.l+pw*(tx(v)-x0)/(x1-x0);}function Y(v){return m.t+ph*(1-(ty(v)-y0)/(y1-y0));}
+  var g=[];
+  (o.bands||[]).forEach(function(b){g.push('<rect x="'+m.l+'" width="'+pw+'" y="'+Y(Math.min(b.hi,o.yr[1]))+'" height="'+Math.max(0,Y(Math.max(b.lo,o.yr[0]))-Y(Math.min(b.hi,o.yr[1])))+'" style="fill:var('+b.c+');opacity:.18"/>');if(b.mid)g.push('<line x1="'+m.l+'" x2="'+(m.l+pw)+'" y1="'+Y(b.mid)+'" y2="'+Y(b.mid)+'" style="stroke:var('+b.c+');stroke-dasharray:3 3"/>');if(b.label)g.push('<text x="'+(m.l+6)+'" y="'+(Y(Math.min(b.hi,o.yr[1]))+13)+'" style="font:11px var(--body);fill:var(--muted)">'+b.label+'</text>');});
+  g.push('<rect x="'+m.l+'" y="'+m.t+'" width="'+pw+'" height="'+ph+'" style="fill:none;stroke:var(--rule)"/>');
+  o.xt.forEach(function(v){var x=X(v);g.push('<line x1="'+x+'" x2="'+x+'" y1="'+(m.t+ph)+'" y2="'+(m.t+ph+4)+'" style="stroke:var(--muted)"/>');if(!narrow||o.xt.length<7)g.push('<text x="'+x+'" y="'+(m.t+ph+16)+'" text-anchor="middle" style="font:11px var(--mono);fill:var(--muted)">'+(o.xf?o.xf(v):v)+'</text>');});
+  o.yt.forEach(function(v){var y=Y(v);g.push('<line x1="'+(m.l-4)+'" x2="'+m.l+'" y1="'+y+'" y2="'+y+'" style="stroke:var(--muted)"/><text x="'+(m.l-6)+'" y="'+(y+4)+'" text-anchor="end" style="font:11px var(--mono);fill:var(--muted)">'+(o.yf?o.yf(v):v)+'</text>');});
+  g.push('<text x="'+(m.l+pw/2)+'" y="'+(H-6)+'" text-anchor="middle" style="font:12px var(--body);fill:var(--muted)">'+o.xlab+'</text>');
+  g.push('<text transform="translate(13,'+(m.t+ph/2)+') rotate(-90)" text-anchor="middle" style="font:12px var(--body);fill:var(--muted)">'+o.ylab+'</text>');
+  g.push('<clipPath id="'+svg.id+'c"><rect x="'+m.l+'" y="'+m.t+'" width="'+pw+'" height="'+ph+'"/></clipPath><g clip-path="url(#'+svg.id+'c)">');
+  o.series.forEach(function(s){var d=s.pts.filter(function(p){return (!o.ylog||p[1]>0)&&(!o.xlog||p[0]>0);}).map(function(p,i){return (i?"L":"M")+X(p[0]).toFixed(1)+" "+Y(Math.max(p[1],o.ylog?o.yr[0]*0.5:-1e9)).toFixed(1);}).join("");g.push('<path d="'+d+'" style="fill:none;stroke:var('+s.c+');stroke-width:'+(s.w||2)+';opacity:'+(s.op||1)+'"'+(s.dash?' stroke-dasharray="'+s.dash+'"':'')+'/>');});
+  (o.marks||[]).forEach(function(k){if(!isFinite(k.y))return;g.push('<circle cx="'+X(k.x)+'" cy="'+Y(k.y)+'" r="5" style="fill:var('+k.c+');stroke:var(--panel);stroke-width:2"/>');});
+  if(o.vline!==undefined)g.push('<line x1="'+X(o.vline)+'" x2="'+X(o.vline)+'" y1="'+m.t+'" y2="'+(m.t+ph)+'" style="stroke:var(--ink);opacity:.35"/>');
+  g.push('</g>');
+  // legend
+  var lx=m.l+8,ly=m.t+14;(o.legend||[]).forEach(function(s,i){var yy=ly+i*16;g.push('<line x1="'+(o.legX?X(o.legX):lx)+'" x2="'+((o.legX?X(o.legX):lx)+18)+'" y1="'+(yy-4)+'" y2="'+(yy-4)+'" style="stroke:var('+s.c+');stroke-width:2"'+(s.dash?' stroke-dasharray="'+s.dash+'"':'')+'/><text x="'+((o.legX?X(o.legX):lx)+24)+'" y="'+yy+'" style="font:11px var(--body);fill:var(--ink)">'+s.label+'</text>');});
+  svg.setAttribute("viewBox","0 0 "+W+" "+H);svg.innerHTML=g.join("");
+}
+
+/* ---------- 5 Jones–Trivedi ---------- */
+var JT={
+ "∞":[[0.03,0],[0.054,0.0094],[0.073,0.0168],[0.091,0.0246],[0.109,0.0331],[0.127,0.0418],[0.145,0.0512],[0.163,0.0608],[0.181,0.0708],[0.199,0.0814],[0.218,0.0933],[0.236,0.1051],[0.254,0.1179],[0.272,0.1307],[0.29,0.1445],[0.308,0.1585],[0.326,0.1735],[0.344,0.1881],[0.363,0.2041],[0.381,0.22],[0.399,0.2374],[0.417,0.2562],[0.435,0.2755],[0.453,0.2958],[0.471,0.3167],[0.489,0.3385],[0.508,0.3619],[0.526,0.3853]],
+ "1":[[0.03,0],[0.054,0.0056],[0.073,0.0112],[0.091,0.0165],[0.109,0.0225],[0.127,0.0281],[0.145,0.0343],[0.163,0.0406],[0.181,0.0474],[0.199,0.0543],[0.218,0.0618],[0.236,0.0693],[0.254,0.0768],[0.272,0.0846],[0.29,0.0927],[0.308,0.1011],[0.326,0.1095],[0.344,0.1183],[0.363,0.1273],[0.381,0.137],[0.399,0.1463],[0.417,0.1566],[0.435,0.1672],[0.453,0.1782],[0.471,0.19],[0.489,0.2016],[0.508,0.214],[0.526,0.2265],[0.544,0.239],[0.562,0.2515],[0.58,0.2655],[0.598,0.2808],[0.616,0.2964],[0.634,0.312],[0.653,0.3282],[0.671,0.3457],[0.689,0.3638],[0.707,0.3822]],
+ "0.3":[[0.03,0],[0.054,0.0028],[0.073,0.0059],[0.091,0.0094],[0.109,0.0128],[0.127,0.0162],[0.145,0.02],[0.163,0.0237],[0.181,0.0275],[0.199,0.0315],[0.218,0.0353],[0.236,0.0393],[0.254,0.0431],[0.272,0.0471],[0.29,0.0512],[0.308,0.0552],[0.326,0.0593],[0.344,0.063],[0.363,0.0674],[0.381,0.0718],[0.399,0.0761],[0.417,0.0805],[0.435,0.0849],[0.453,0.0899],[0.471,0.0942],[0.489,0.0992],[0.508,0.1036],[0.526,0.1089],[0.544,0.1142],[0.562,0.1192],[0.58,0.1248],[0.598,0.1304],[0.616,0.136],[0.634,0.142],[0.653,0.1485],[0.671,0.1548],[0.689,0.1616],[0.707,0.1679],[0.725,0.175],[0.743,0.1822],[0.761,0.1894],[0.779,0.1969],[0.798,0.2047],[0.816,0.2128],[0.834,0.2203],[0.852,0.2284],[0.87,0.2365],[0.888,0.2449],[0.906,0.2534],[0.924,0.2618],[0.943,0.2705],[0.961,0.2793],[1,0.298]],
+ "0.1":[[0.03,0],[0.073,0.0025],[0.091,0.0034],[0.109,0.005],[0.127,0.0066],[0.145,0.0081],[0.163,0.0097],[0.181,0.0112],[0.199,0.0131],[0.218,0.0147],[0.236,0.0165],[0.254,0.0178],[0.272,0.0197],[0.29,0.0212],[0.308,0.0228],[0.326,0.0246],[0.344,0.0265],[0.363,0.0284],[0.381,0.0296],[0.399,0.0315],[0.417,0.0331],[0.435,0.0349],[0.453,0.0365],[0.471,0.0384],[0.489,0.0402],[0.508,0.0418],[0.526,0.0437],[0.544,0.0456],[0.562,0.0474],[0.58,0.049],[0.598,0.0509],[0.616,0.0527],[0.634,0.0546],[0.653,0.0565],[0.671,0.0583],[0.689,0.0605],[0.707,0.0627],[0.725,0.0646],[0.743,0.0665],[0.761,0.0683],[0.779,0.0708],[0.798,0.0727],[0.816,0.0746],[0.834,0.0768],[0.852,0.0789],[0.87,0.0814],[0.888,0.0833],[0.906,0.0858],[0.924,0.088],[0.943,0.0902],[0.961,0.092],[0.979,0.0945],[1,0.098]],
+ "0.01":[[0.03,0],[0.29,0.0025],[0.5,0.0037],[0.7,0.0053],[0.9,0.0075],[1,0.0098]]};
+var QC={"∞":"--tip","1":"--carbide","0.3":"--ferrite","0.1":"--austenite","0.01":"--mart"},qSel="∞";
+$("qBtns").innerHTML='<span class="note">q =</span>'+Object.keys(JT).map(function(q){return '<button data-q="'+q+'" style="--c:var('+QC[q]+')" aria-pressed="'+(q===qSel)+'">'+q+'</button>';}).join("");
+$("qBtns").querySelectorAll("button").forEach(function(b){b.addEventListener("click",function(){qSel=b.getAttribute("data-q");$("qBtns").querySelectorAll("button").forEach(function(x){x.setAttribute("aria-pressed",x===b);});updJT();});});
+function updJT(){
+  var om=+$("om").value;$("omo").textContent=om.toFixed(2);
+  var c=JT[qSel],max=c[c.length-1][0],p=om<=max?lin(c,om):NaN;
+  $("pOut").textContent=isFinite(p)?p.toFixed(3):"off figure";$("vhOut").textContent=isFinite(p)?(2*p).toFixed(3):"–";$("gbOut").textContent=isFinite(p)?(2*p).toFixed(3):"–";
+  $("aOut").textContent=(qSel==="∞"&&isFinite(p)&&p>0)?(om/(2*p)).toFixed(2):"–";
+  $("jtNote").textContent=isFinite(p)?(qSel==="∞"?"Pure diffusion control. Halving the ledge height doubles V; the face still thickens at the same rate for the same spacing.":"With a riser barrier (finite q) the same supersaturation buys a slower ledge: at Ω = "+om.toFixed(2)+" the ledge runs at "+(100*p/lin(JT["1"],Math.min(om,0.707))).toFixed(0)+"% of its q = 1 speed."):"The digitised q = "+qSel+" curve ends at Ω = "+max.toFixed(2)+"; the original figure stops there.";
+  chart($("jtSvg"),{xr:[0,1],yr:[0,0.42],xt:[0,0.2,0.4,0.6,0.8,1],yt:[0,0.1,0.2,0.3,0.4],xlab:"supersaturation Ω",ylab:"Péclet number p = Vh/2D",
+    series:Object.keys(JT).map(function(q){return {pts:JT[q],c:QC[q],w:q===qSel?3:1.5,op:q===qSel?1:.55};}),
+    marks:isFinite(p)?[{x:om,y:p,c:QC[qSel]}]:[],legend:Object.keys(JT).map(function(q){return {label:"q = "+q,c:QC[q]};})});
+}
+$("om").addEventListener("input",updJT);
+
+/* ---------- 6 Kinsman ---------- */
+var KT=[[0.11,755,1.0,7.3,1.96,4.80],[0.11,740,1.3,2.38,1.43,1.67],[0.11,740,1.4,1.43,1.33,1.20],[0.22,720,0.78,3.10,1.68,1.84],[0.22,720,1.0,3.40,1.31,2.59],[0.22,720,2.2,1.70,0.594,2.87]];
+var useCalc=false;
+$("kRow").innerHTML=KT.map(function(r,i){return '<option value="'+i+'">Fe–'+r[0]+'C, '+r[1]+' °C, h = '+r[2]+' µm</option>';}).join("");
+$("kTab").innerHTML='<thead><tr><th>wt% C</th><th>T, °C</th><th>h, µm</th><th>V measured, µm/s</th><th>V calculated, µm/s</th><th>ratio</th></tr></thead><tbody>'+KT.map(function(r){return '<tr><td class="m">'+r[0]+'</td><td class="m">'+r[1]+'</td><td class="m">'+r[2]+'</td><td class="m">'+r[3]+'</td><td class="m">'+r[4]+'</td><td class="m">'+r[5].toFixed(2)+'</td></tr>';}).join("")+'</tbody><caption class="note" style="caption-side:bottom;text-align:left;padding-top:6px">Kinsman et al. (1975), Table II, p. 306, converted from cm × 10⁴ to µm (identical numbers). Calculated V is from Jones &amp; Trivedi with the Atkinson weighted carbon diffusivity. In rows 1 and 3 the printed ratio (4.80, 1.20) does not equal measured ÷ calculated (3.72, 1.08); the table is reproduced as printed.</caption>';
+function updK(){
+  var r=KT[+$("kRow").value],h=r[2]*1e-4,V=(useCalc?r[4]:r[3])*1e-4,bl=+$("kb").value,b=Math.pow(10,bl);
+  $("kbo").textContent=(b<10?b.toFixed(2):b.toFixed(0))+" µm";
+  var G=h*V/(b*1e-4);$("kG").textContent=fmt(G,2)+" cm/s";
+  $("kBe").textContent=(h*V/5e-5*1e4).toFixed(1)+" µm";$("kBl").textContent=(h*V/5e-6*1e4).toFixed(0)+" µm";
+  var pts=[];for(var x=-1;x<=2.31;x+=0.05){var bb=Math.pow(10,x);pts.push([bb,h*V/(bb*1e-4)]);}
+  chart($("kSvg"),{xlog:true,ylog:true,xr:[0.1,200],yr:[1e-7,1e-2],xt:[0.1,1,10,100],yt:[1e-7,1e-6,1e-5,1e-4,1e-3,1e-2],xf:function(v){return v<1?v:String(v);},yf:function(v){return "10"+sup(String(Math.round(Math.log10(v))));},xlab:"ledge spacing b, µm",ylab:"thickening rate Gt, cm/s",
+    bands:[{lo:5e-6,hi:5e-4,mid:5e-5,c:"--carbide",label:"early stage"},{lo:1e-6,hi:3e-5,mid:5e-6,c:"--mart",label:""}],
+    series:[{pts:pts,c:"--tip",w:2.5}],marks:[{x:b,y:G,c:"--tip"}],vline:b,
+    legend:[{label:"hV/b for this ledge",c:"--tip"},{label:"early (Kinsman p. 306)",c:"--carbide",dash:"3 3"},{label:"later (Kinsman p. 306)",c:"--mart",dash:"3 3"}],legX:12});
+}
+$("kRow").addEventListener("change",updK);$("kb").addEventListener("input",updK);
+$("vMeas").addEventListener("click",function(){useCalc=false;this.setAttribute("aria-pressed","true");$("vCalc").setAttribute("aria-pressed","false");updK();});
+$("vCalc").addEventListener("click",function(){useCalc=true;this.setAttribute("aria-pressed","true");$("vMeas").setAttribute("aria-pressed","false");updK();});
+
+/* ---------- 7 ledge sources ---------- */
+var SRC=[["Two-dimensional nucleation","θ′ Al–Cu, γ Al–Ag",0],["Dislocation with out-of-plane component emerging from precipitate","Same as above",0],["Interphase boundary dislocation or intruder dislocation with b not parallel to interface","None",0],["Edges or corners of plates","γ Al–Ag; θ′ Al–Cu during dissolution; Mg₂Si; θ′ Al–Cu",0],["Stepped misfit dislocations","γ Al–Ag",0],["Intruder dislocations which create an unhealable ledge","None",0],["Volume change distorts path of boundary, creating a ledge","α Fe–C (indirect)",1],["Junctions between grain boundary allotriomorphs and secondary sideplates","α Fe–C",1],["Impurity precipitates in contact with interphase boundary","θ′ Al–Cu, γ Al–Ag",0],["Anti-phase boundaries in precipitate","θ′ Al–Cu during dissolution",0],["Hole in thin foil","γ Al–Ag",0]];
+var feOnly=false;
+function updSrc(){$("srcTab").innerHTML='<thead><tr><th>Source</th><th>Experimental evidence</th></tr></thead><tbody>'+SRC.filter(function(r){return !feOnly||r[2];}).map(function(r){return '<tr'+(r[2]?' style="background:color-mix(in srgb, var(--tip) 10%, transparent)"':'')+'><td>'+r[0]+'</td><td>'+r[1]+'</td></tr>';}).join("")+'</tbody>';}
+$("fAll").addEventListener("click",function(){feOnly=false;this.setAttribute("aria-pressed","true");$("fFe").setAttribute("aria-pressed","false");updSrc();});
+$("fFe").addEventListener("click",function(){feOnly=true;this.setAttribute("aria-pressed","true");$("fAll").setAttribute("aria-pressed","false");updSrc();});
+updSrc();
+
+/* ---------- 9 plate tip ---------- */
+function erfcx(x){var z=Math.abs(x),t=1/(1+0.5*z);var r=t*Math.exp(-1.26551223+t*(1.00002368+t*(0.37409196+t*(0.09678418+t*(-0.18628806+t*(0.27886807+t*(-1.13520398+t*(1.48851587+t*(-0.82215223+t*0.17087277)))))))));return r;}
+function ivOm(p){return Math.sqrt(Math.PI*p)*erfcx(Math.sqrt(p));}
+function ivP(om){var lo=1e-8,hi=1e4;for(var i=0;i<200;i++){var mid=Math.sqrt(lo*hi);if(ivOm(mid)<om)lo=mid;else hi=mid;}return Math.sqrt(lo*hi);}
+var ATK=[[0.016,0.010],[0.038,0.027],[0.075,0.053],[0.113,0.066],[0.189,0.124],[0.314,0.238],[0.415,0.364],[0.503,0.527],[0.629,0.903],[0.78,1.46],[0.906,2.24],[0.994,4.95]];
+function atk(om){var L=ATK.map(function(p){return [p[0],Math.log(p[1])];});return Math.exp(lin(L,om));}
+function updTip(){
+  var om=+$("tom").value;$("tomo").textContent=om.toFixed(2);
+  var iv=2*ivP(om),zh=2*om/(8*(1-om)),at=atk(om);
+  $("tIv").textContent=iv.toFixed(3);$("tZH").textContent=zh.toFixed(3);$("tAt").textContent=at.toFixed(3);$("tR").textContent=(at/iv).toFixed(2)+"×";
+  var a=[],b=[],c=[];for(var x=0.01;x<=0.995;x+=0.005){a.push([x,2*ivP(x)]);b.push([x,2*x/(8*(1-x))]);}
+  for(var y=0.016;y<=0.994;y+=0.005)c.push([y,atk(y)]);
+  chart($("tipSvg"),{ylog:true,xr:[0,1],yr:[0.01,30],xt:[0,0.2,0.4,0.6,0.8,1],yt:[0.01,0.1,1,10],yf:function(v){return v;},xlab:"supersaturation Ω",ylab:"vρ/D",
+    series:[{pts:a,c:"--carbide",dash:"7 3 2 3"},{pts:b,c:"--mart",dash:"6 4"},{pts:c,c:"--tip",w:2.5}],
+    marks:[{x:om,y:iv,c:"--carbide"},{x:om,y:zh,c:"--mart"},{x:om,y:at,c:"--tip"}],vline:om,
+    legend:[{label:"Ledge pair (Atkinson, read off)",c:"--tip"},{label:"Ivantsov",c:"--carbide",dash:"7 3 2 3"},{label:"Zener–Hillert",c:"--mart",dash:"6 4"}]});
+}
+$("tom").addEventListener("input",updTip);
+
+/* ---------- 10 morphology toy ---------- */
+var LAM=[[0.25,0],[0.6,0.7],[1.0,2.0],[1.33,5.1],[1.55,9.3],[1.77,16],[1.88,20],[1.99,30],[2.08,40],[2.18,50],[2.6,90]];
+var QL=[[0,0.06],[0.06,0.25],[0.12,0.45],[0.25,0.63],[0.5,0.82],[0.74,0.95],[0.94,1],[1,1]],QT=[[0,1],[0.06,0.93],[0.14,0.9],[0.25,0.9],[0.5,0.95],[0.74,1],[1,1]];
+var M={run:null};
+function pInf(om){return lin(JT["∞"],Math.min(om,0.526));}
+function simMorph(){
+  var om=+$("mo").value,tau=Math.pow(10,+$("mt").value),p=pInf(om),alpha=p>0?om/(2*p):9,lam=Math.max(0.5,lin(LAM,alpha));
+  $("moo").textContent=om.toFixed(2);$("mto").textContent=fmt(tau,2)+" h²/D";$("mL").textContent=lam.toFixed(1);
+  var L=[],t=0,next=0,merges=0,N=0,Tend=60*tau,frames=[],maxN=40;
+  while(t<Tend&&N<=maxN){
+    if(t>=next&&N<maxN){L.push({x:0,h:1});N++;next+=tau;}
+    L.sort(function(a,b){return b.x-a.x;});
+    var v=L.map(function(l,i){var f=1,base=2*p/l.h;
+      if(i<L.length-1){var g=l.x-L[i+1].x;f*=lin(QL,Math.min(1,g/(lam*l.h)));}
+      if(i>0){var g2=L[i-1].x-l.x;f*=lin(QT,Math.min(1,g2/(lam*L[i-1].h)));}
+      return base*f;});
+    var dt=Math.min(tau/4,0.5/Math.max(1e-6,Math.max.apply(null,v.concat([1e-6]))));
+    for(var i=0;i<L.length;i++)L[i].x+=v[i]*dt;
+    for(i=0;i<L.length-1;i++){if(L[i].x-L[i+1].x<0.05){L[i].h+=L[i+1].h;L.splice(i+1,1);merges++;i--;}}
+    t+=dt;
+    if(frames.length===0||t-frames[frames.length-1].t>Tend/120)frames.push({t:t,L:L.map(function(l){return {x:l.x,h:l.h};})});
+  }
+  frames.push({t:t,L:L.map(function(l){return {x:l.x,h:l.h};})});
+  return {frames:frames,N:N,merges:merges};
+}
+var cvM=$("morphCv"),dimM;
+function drawMorph(fr,final){
+  var c=cvM.getContext("2d"),W=dimM.w,H=dimM.h;c.setTransform(DPR,0,0,DPR,0,0);
+  c.fillStyle=css("--gamma");c.fillRect(0,0,W,H);
+  var L=fr.L.slice().sort(function(a,b){return b.x-a.x;}),T=L.reduce(function(s,l){return s+l.h;},0),Lx=L.length?L[0].x:0;
+  var fin=final.L,Tf=fin.reduce(function(s,l){return s+l.h;},0),Lf=Math.max.apply(null,fin.map(function(l){return l.x;}).concat([1]));
+  var gb=40,sx=(W-gb-20)/Math.max(Lf,1),sy=(H/2-20)/Math.max(Tf,1),s=Math.min(sx,sy*4),syy=Math.min(sy,s);
+  var mid=H/2;
+  c.fillStyle=css("--ferrite");c.globalAlpha=.88;c.beginPath();
+  // staircase top half then mirrored
+  var pts=[[gb,mid]],cum=T,x=0;pts.push([gb,mid-syy*cum/2]);
+  for(var i=L.length-1;i>=0;i--){pts.push([gb+s*L[i].x,mid-syy*cum/2]);cum-=L[i].h;pts.push([gb+s*L[i].x,mid-syy*cum/2]);}
+  var top=pts.slice();c.moveTo(gb,mid);top.forEach(function(p){c.lineTo(p[0],p[1]);});for(i=top.length-1;i>=0;i--)c.lineTo(top[i][0],2*mid-top[i][1]);c.closePath();c.fill();c.globalAlpha=1;
+  c.strokeStyle=css("--tip");c.lineWidth=1.5;c.stroke();
+  c.strokeStyle=css("--ink");c.lineWidth=2;c.beginPath();c.moveTo(gb,8);c.lineTo(gb,H-8);c.stroke();
+  c.fillStyle=css("--ink");c.font="12px "+css("--body");c.save();c.translate(gb-8,H-12);c.rotate(-Math.PI/2);c.fillText("grain boundary",0,0);c.restore();
+  c.fillText("austenite",W-80,18);c.fillStyle=css("--muted");c.font="11px "+css("--mono");c.fillText("vertical scale ×"+(syy/s).toFixed(2)+" of horizontal",gb+8,H-8);
+  return {asp:T>0?Lx/T:0};
+}
+function runMorph(){
+  if(M.run)cancelAnimationFrame(M.run);dimM=sizeCv(cvM);
+  var r=simMorph(),fin=r.frames[r.frames.length-1],i=0;
+  $("mN").textContent=r.N;$("mM").textContent=r.merges;
+  function step(){var o=drawMorph(r.frames[i],fin);$("mAsp").textContent=o.asp.toFixed(1);i++;if(i<r.frames.length&&!reduce)M.run=requestAnimationFrame(step);else{var o2=drawMorph(fin,fin);$("mAsp").textContent=o2.asp.toFixed(1);}}
+  if(reduce){i=r.frames.length-1;}step();
+}
+var mT;["mo","mt"].forEach(function(id){$(id).addEventListener("input",function(){clearTimeout(mT);mT=setTimeout(runMorph,120);});});
+$("mRun").addEventListener("click",runMorph);
+
+/* ---------- resize ---------- */
+function all(){laSize();laDraw();updJT();updK();updTip();runMorph();}
+var ro=new ResizeObserver(function(){clearTimeout(window.__rz);window.__rz=setTimeout(all,150);});
+ro.observe(document.querySelector(".wrap"));
+all();
+})();
+
+</script>
+</body>
+</html>
