@@ -1,0 +1,857 @@
+/* Metallurgy Atlas public demo SPA — offline, zero network calls, 2-tab Solvus design language.
+   Tab 1: search (claims + figures + grounded ask, synthetic demo records).
+   Tab 2: library / map (monochrome knowledge map + real public bibliographic metadata + overview). */
+(function () {
+  "use strict";
+
+  const DATA = window.MA_PUBLIC_DEMO;
+  const $ = (s, el) => (el || document).querySelector(s);
+  const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
+  const app = $("#app");
+
+  if (!DATA || !app) {
+    if (app) app.innerHTML = '<div class="notfound-box">Demo data failed to load.</div>';
+    return;
+  }
+
+  /* Theme */
+  const themeBtn = $("#theme-toggle");
+  if (themeBtn) {
+    const sync = () => themeBtn.setAttribute("aria-pressed", String(document.documentElement.getAttribute("data-theme") === "dark"));
+    themeBtn.addEventListener("click", () => {
+      const cur = document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
+      const next = cur === "dark" ? "light" : "dark";
+      document.documentElement.setAttribute("data-theme", next);
+      try { localStorage.setItem("ma-demo-theme", next); } catch (e) {}
+      sync();
+    });
+    sync();
+  }
+
+  /* Helpers */
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  }
+  function fmt(n) { return Number(n || 0).toLocaleString("en-US"); }
+  function short(s, n) {
+    s = String(s || "").replace(/\s+/g, " ").trim();
+    return s.length > (n || 160) ? s.slice(0, (n || 160) - 1) + "…" : s;
+  }
+  function qs(obj) {
+    const p = new URLSearchParams();
+    Object.keys(obj || {}).forEach(k => { if (obj[k] !== null && obj[k] !== undefined && obj[k] !== "") p.set(k, obj[k]); });
+    const s = p.toString();
+    return s ? "?" + s : "";
+  }
+  function hashState() {
+    const raw = (location.hash || "#/search").replace(/^#\/?/, "");
+    const parts = raw.split("?");
+    const segs = (parts[0] || "").split("/").filter(Boolean);
+    const params = Object.fromEntries(new URLSearchParams(parts[1] || ""));
+    return { route: segs[0] || "search", sub: segs.slice(1).join("/"), params };
+  }
+  function go(h) { location.hash = h; }
+
+  const STOP = new Set(["a", "an", "the", "of", "in", "on", "for", "to", "and", "or", "is", "are", "was", "were", "be", "by", "with", "at", "as", "from", "that", "this", "what", "which", "who", "how", "when", "where", "why", "does", "do", "did", "can", "about", "there", "any", "all", "some", "corpus", "paper", "papers", "say", "says"]);
+  function tokens(s) {
+    return String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim().split(/\s+/).filter(t => t.length > 1 && !STOP.has(t));
+  }
+  function looksLikeQuestion(q) {
+    const s = (q || "").trim();
+    return s.endsWith("?") || /^(what|why|how|when|where|which|who|does|do|is|are|can)\b/i.test(s) || s.split(/\s+/).length >= 5;
+  }
+
+  const demoPaperMap = {};
+  (DATA.demo.papers || []).forEach(p => { demoPaperMap[p.dpid] = p; });
+
+  /* Monochrome technical SVG placeholders (Solvus drafting aesthetic) */
+  function placeholderSvg(fig) {
+    const ftype = fig.figure_type || "plot_or_graph";
+    let shapes = "";
+    if (ftype.indexOf("plot") >= 0 || ftype.indexOf("phase") >= 0 || ftype.indexOf("xrd") >= 0) {
+      shapes =
+        '<line x1="30" y1="132" x2="292" y2="132" stroke="currentColor" stroke-width="1.3"/>' +
+        '<line x1="30" y1="22" x2="30" y2="132" stroke="currentColor" stroke-width="1.3"/>' +
+        '<polyline fill="none" stroke="currentColor" stroke-width="1.8" points="34,122 82,104 132,84 190,62 246,48 286,38"/>' +
+        '<line x1="34" y1="110" x2="286" y2="68" stroke="currentColor" stroke-width="1" stroke-dasharray="4 3" opacity=".55"/>' +
+        '<circle cx="82" cy="104" r="3" fill="currentColor"/><circle cx="190" cy="62" r="3" fill="currentColor"/>';
+    } else if (ftype.indexOf("ebsd") >= 0 || ftype.indexOf("micrograph") >= 0 || ftype.indexOf("sem") >= 0 || ftype.indexOf("tem") >= 0) {
+      shapes =
+        '<polygon points="22,24 136,20 166,94 46,120" fill="currentColor" fill-opacity="0.09" stroke="currentColor" stroke-width="1.2"/>' +
+        '<polygon points="136,20 294,30 274,132 166,94" fill="currentColor" fill-opacity="0.04" stroke="currentColor" stroke-width="1.2"/>' +
+        '<line x1="166" y1="94" x2="218" y2="54" stroke="currentColor" stroke-width="1.8"/>' +
+        '<line x1="166" y1="94" x2="232" y2="78" stroke="currentColor" stroke-width="1.8"/>' +
+        '<line x1="214" y1="142" x2="286" y2="142" stroke="currentColor" stroke-width="2.4"/>';
+    } else {
+      shapes =
+        '<rect x="38" y="34" width="92" height="86" fill="currentColor" fill-opacity="0.05" stroke="currentColor" stroke-width="1.3"/>' +
+        '<rect x="190" y="34" width="92" height="86" fill="currentColor" fill-opacity="0.11" stroke="currentColor" stroke-width="1.3"/>' +
+        '<line x1="130" y1="77" x2="190" y2="77" stroke="currentColor" stroke-width="1.3" stroke-dasharray="4 3"/>';
+    }
+    return '<svg viewBox="0 0 320 165" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Synthetic placeholder for ' + esc(fig.id) + '">' +
+      shapes +
+      '<text x="12" y="156" font-size="9.5" fill="currentColor" opacity="0.62">SYNTHETIC / DEMO · ' + esc(fig.id) + " · " + esc(ftype) + "</text>" +
+    "</svg>";
+  }
+
+  /* Deterministic client-side retrieval (claims, P9 catch-all, figures, ask) */
+  function matchScore(toks, hay) {
+    if (!toks.length) return { score: 1, cov: 1, missing: 0 };
+    const h = String(hay || "").toLowerCase();
+    let hit = 0;
+    toks.forEach(t => {
+      const stem = (t.length > 4 && t.endsWith("s")) ? t.slice(0, -1) : t;
+      if (h.indexOf(t) >= 0 || h.indexOf(stem) >= 0) hit += 1;
+    });
+    return { score: hit / toks.length, cov: hit / toks.length, missing: toks.length - hit };
+  }
+
+  function searchDemoClaims(q, opts) {
+    const toks = tokens(q);
+    const out = [];
+    (DATA.demo.claims || []).forEach(c => {
+      if (opts.claim_type && c.claim_type !== opts.claim_type) return;
+      if (opts.morphology && c.morphology !== opts.morphology) return;
+      if (opts.paper && c.paper !== opts.paper) return;
+      const hay = [c.text, c.claim_type, c.morphology, c.mechanism, (c.topics || []).join(" "), c.claim_outcome].join(" ");
+      const m = matchScore(toks, hay);
+      if (!toks.length || m.cov > 0) out.push({ row: c, score: m.score, cov: m.cov, missing: m.missing });
+    });
+    out.sort((a, b) => b.score - a.score);
+    return out;
+  }
+
+  function searchDemoCatchall(q, includeCovered) {
+    const toks = tokens(q);
+    const out = [];
+    (DATA.demo.catchall || []).forEach(c => {
+      if (!includeCovered && c.covered_by) return;
+      const hay = [c.text, c.category, c.covered_by || ""].join(" ");
+      const m = matchScore(toks, hay);
+      if (!toks.length || m.cov > 0) out.push({ row: c, score: m.score, cov: m.cov, missing: m.missing });
+    });
+    out.sort((a, b) => b.score - a.score);
+    return out;
+  }
+
+  function searchDemoFigures(q, opts) {
+    const toks = tokens(q);
+    const out = [];
+    (DATA.demo.figures || []).forEach(f => {
+      if (opts.type && f.figure_type !== opts.type) return;
+      if (opts.tag && (f.tags || []).indexOf(opts.tag) < 0) return;
+      const hay = [f.description, f.figure_type, (f.tags || []).join(" "), f.id].join(" ");
+      const m = matchScore(toks, hay);
+      if (!toks.length || m.cov > 0) out.push({ row: f, score: m.score, cov: m.cov, missing: m.missing });
+    });
+    out.sort((a, b) => b.score - a.score);
+    return out;
+  }
+
+  function runDemoAsk(question) {
+    const toks = tokens(question);
+    const notFound = (DATA.meta && DATA.meta.labels && DATA.meta.labels.not_found) || "Not found in the demo corpus.";
+    if (!toks.length) return { found: false, answer: notFound, citations: [] };
+    const maxMiss = toks.length >= 4 ? 1 : 0;
+    const ql = question.toLowerCase();
+    const negHint = ql.indexOf("negative result") >= 0;
+    const cHits = searchDemoClaims(question, negHint ? { claim_type: "negative_result" } : {})
+      .filter(x => x.cov >= 0.75 && x.missing <= maxMiss).slice(0, 4);
+    const fHits = searchDemoFigures(question, {}).filter(x => x.cov >= 0.75 && x.missing <= maxMiss).slice(0, 2);
+    if (!cHits.length && !fHits.length) {
+      return { found: false, answer: notFound, citations: [] };
+    }
+    const lines = [];
+    const cites = [];
+    if (cHits.length) {
+      lines.push("From the synthetic demo corpus:");
+      cHits.forEach(x => {
+        const c = x.row;
+        lines.push("- " + c.text + " [" + c.id + "] (" + c.claim_type + ")");
+        cites.push({ kind: "claim", id: c.id, label: c.id + " · " + c.claim_type, text: c.text, paper: c.paper });
+      });
+    }
+    if (fHits.length) {
+      lines.push("Matching synthetic demo figures:");
+      fHits.forEach(x => {
+        const f = x.row;
+        lines.push("- " + f.figure_type + " [" + f.id + "] — " + f.description);
+        cites.push({ kind: "figure", id: f.id, label: f.id + " · " + f.figure_type, text: f.description, paper: f.paper });
+      });
+    }
+    return { found: true, answer: lines.join("\n"), citations: cites };
+  }
+
+  /* Renderers */
+  function claimCard(c) {
+    const dp = demoPaperMap[c.paper];
+    return '<article class="rec-card">' +
+      '<div class="row">' +
+        '<span class="chip strong">' + esc(c.claim_type) + '</span>' +
+        '<span class="chip">' + esc(c.morphology) + '</span>' +
+        '<span class="chip dashed">SYNTHETIC / DEMO</span>' +
+        '<span class="spacer"></span>' +
+        '<button type="button" class="link" data-open-paper="' + esc(c.paper) + '">' + esc(short(dp ? dp.title : c.paper, 52)) + '</button>' +
+      '</div>' +
+      '<div class="rec-text">' + esc(c.text) + '</div>' +
+      '<div class="rec-meta"><code>' + esc(c.id) + '</code><span>mechanism: ' + esc(c.mechanism) + '</span><span>outcome: ' + esc(c.claim_outcome) + '</span></div>' +
+    '</article>';
+  }
+
+  function catchallCard(c) {
+    return '<article class="rec-card">' +
+      '<div class="row">' +
+        '<span class="chip strong">p9 · ' + esc(c.category) + '</span>' +
+        (c.covered_by ? '<span class="chip dashed">covered by ' + esc(c.covered_by) + '</span>' : '<span class="chip">uncovered</span>') +
+        '<span class="chip dashed">SYNTHETIC / DEMO</span>' +
+        '<span class="spacer"></span><code>' + esc(c.id) + '</code>' +
+      '</div>' +
+      '<div class="rec-text">' + esc(c.text) + '</div>' +
+    '</article>';
+  }
+
+  function figureCard(f) {
+    return '<article class="fig-card" data-open-fig="' + esc(f.id) + '" tabindex="0">' +
+      '<div class="fig-thumb">' + placeholderSvg(f) + '</div>' +
+      '<div class="fig-body">' +
+        '<div class="row"><span style="font-weight:500">' + esc(f.id) + '</span><span class="chip">' + esc(f.figure_type) + '</span></div>' +
+        '<div class="fig-cap">' + esc(f.description) + '</div>' +
+        '<div class="row" style="gap:4px;margin-top:2px">' + (f.tags || []).slice(0, 3).map(t => '<span class="chip">' + esc(t) + '</span>').join("") + '</div>' +
+      '</div>' +
+    '</article>';
+  }
+
+  function answerCard(a, compact) {
+    const cites = (a.citations || []).map(c => {
+      if (compact) {
+        return '<button type="button" class="chip" ' + (c.kind === "figure" ? 'data-open-fig="' + esc(c.id) + '"' : 'data-open-paper="' + esc(c.paper) + '"') + '>[' + esc(c.id) + '] ' + esc(c.kind) + '</button>';
+      }
+      return '<div class="cite-item">' +
+        '<div class="row"><code>[' + esc(c.id) + ']</code><span class="chip">' + esc(c.kind) + '</span>' +
+        '<button type="button" class="link" ' + (c.kind === "figure" ? 'data-open-fig="' + esc(c.id) + '"' : 'data-open-paper="' + esc(c.paper) + '"') + '>' + esc(c.label) + '</button></div>' +
+        '<div class="muted" style="margin-top:2px">' + esc(short(c.text, 180)) + '</div>' +
+      '</div>';
+    }).join("");
+    const ansText = compact ? String(a.answer || "").split("\n").slice(0, 4).join("\n") : String(a.answer || "");
+    return '<section class="answer-card">' +
+      '<div class="row">' +
+        '<span class="chip strong">grounded ask · retrieval only</span>' +
+        '<span class="chip dashed">SYNTHETIC / DEMO</span>' +
+        (a.found ? '<span class="chip">' + a.citations.length + ' citations</span>' : '<span class="chip dashed">not found</span>') +
+      '</div>' +
+      (a.found ? '<div class="answer-body">' + esc(ansText) + '</div>' : '<div class="notfound-box">' + esc(a.answer) + '</div>') +
+      (cites ? (compact ? '<div class="row" style="gap:5px;margin-top:6px">' + cites + '</div>' : cites) : "") +
+    '</section>';
+  }
+
+  function wireCards(root) {
+    $$("[data-open-paper]", root).forEach(b => b.addEventListener("click", () => openPaperDrawer(b.dataset.openPaper)));
+    $$("[data-open-fig]", root).forEach(b => {
+      const open = () => openFigureModal(b.dataset.openFig);
+      b.addEventListener("click", open);
+      b.addEventListener("keydown", e => { if (e.key === "Enter") open(); });
+    });
+  }
+
+  /* ---------------------------------------------------------------- TAB 1: SEARCH */
+  function viewSearch(params) {
+    const mode = ["all", "claims", "figures", "ask"].indexOf(params.mode) >= 0 ? params.mode : "all";
+    const q = params.q || "";
+    const incP9 = params.p9 === "1";
+    const incCov = params.include_covered === "1";
+
+    const cTypes = Array.from(new Set((DATA.demo.claims || []).map(c => c.claim_type))).sort();
+    const morphs = Array.from(new Set((DATA.demo.claims || []).map(c => c.morphology))).sort();
+    const fTypes = Array.from(new Set((DATA.demo.figures || []).map(f => f.figure_type))).sort();
+    const fTags = Array.from(new Set((DATA.demo.figures || []).flatMap(f => f.tags || []))).sort();
+
+    let filters = "";
+    if (mode === "claims") {
+      filters = '<div class="filter-strip">' +
+        '<select id="f-ct" aria-label="Claim type"><option value="">claim type: any</option>' + cTypes.map(t => '<option value="' + esc(t) + '"' + (params.claim_type === t ? " selected" : "") + '>' + esc(t) + '</option>').join("") + '</select>' +
+        '<select id="f-m" aria-label="Morphology"><option value="">morphology: any</option>' + morphs.map(t => '<option value="' + esc(t) + '"' + (params.morphology === t ? " selected" : "") + '>' + esc(t) + '</option>').join("") + '</select>' +
+        '<label class="filter-check"><input type="checkbox" id="f-p9"' + (incP9 ? " checked" : "") + '><span>include p9 catch-all</span></label>' +
+        (incP9 ? '<label class="filter-check"><input type="checkbox" id="f-cov"' + (incCov ? " checked" : "") + '><span>include covered</span></label>' : "") +
+      '</div>';
+    } else if (mode === "figures") {
+      filters = '<div class="filter-strip">' +
+        '<select id="f-ft" aria-label="Figure type"><option value="">figure type: any</option>' + fTypes.map(t => '<option value="' + esc(t) + '"' + (params.type === t ? " selected" : "") + '>' + esc(t) + '</option>').join("") + '</select>' +
+        '<select id="f-ftag" aria-label="Figure tag"><option value="">tag: any</option>' + fTags.map(t => '<option value="' + esc(t) + '"' + (params.tag === t ? " selected" : "") + '>' + esc(t) + '</option>').join("") + '</select>' +
+      '</div>';
+    }
+
+    app.innerHTML = '<div class="search-shell view-enter">' +
+      '<form id="search-form" class="search-box">' +
+        '<input type="search" id="sq" value="' + esc(q) + '" placeholder="search demo claims, figures (e.g. ferrite micrograph), or ask a question…" aria-label="Search or ask">' +
+        '<button type="submit" class="go">' + (mode === "ask" ? "ask" : "search") + '</button>' +
+      '</form>' +
+      '<div class="search-bar-sub">' +
+        '<div class="arms" role="tablist" aria-label="Search scope">' +
+          ["all", "claims", "figures", "ask"].map(k => '<button type="button" class="arm' + (mode === k ? " on" : "") + '" data-scope="' + k + '" role="tab" aria-selected="' + (mode === k) + '">' + k + '</button>').join("") +
+        '</div>' +
+        '<span class="chip dashed">SYNTHETIC / DEMO records · offline</span>' +
+      '</div>' +
+      filters +
+      '<div id="search-results"></div>' +
+    '</div>';
+
+    function submitWith(nextMode) {
+      const p = { mode: nextMode, q: ($("#sq").value || "").trim() };
+      if (nextMode === "claims") {
+        if ($("#f-ct")) p.claim_type = $("#f-ct").value;
+        if ($("#f-m")) p.morphology = $("#f-m").value;
+        if ($("#f-p9") && $("#f-p9").checked) p.p9 = "1";
+        if ($("#f-cov") && $("#f-cov").checked) p.include_covered = "1";
+      } else if (nextMode === "figures") {
+        if ($("#f-ft")) p.type = $("#f-ft").value;
+        if ($("#f-ftag")) p.tag = $("#f-ftag").value;
+      }
+      go("#/search" + qs(p));
+    }
+
+    $("#search-form").addEventListener("submit", e => { e.preventDefault(); submitWith(mode); });
+    $$(".arm[data-scope]").forEach(b => b.addEventListener("click", () => submitWith(b.dataset.scope)));
+    ["#f-ct", "#f-m", "#f-p9", "#f-cov", "#f-ft", "#f-ftag"].forEach(s => {
+      const el = $(s); if (el) el.addEventListener("change", () => submitWith(mode));
+    });
+
+    const out = $("#search-results");
+    const hasFilter = Boolean(q || params.claim_type || params.morphology || params.type || params.tag || incP9);
+    if (!hasFilter) {
+      out.innerHTML = '<section class="empty-guide">' +
+        '<h1>search the metallurgy atlas</h1>' +
+        '<p class="muted" style="margin:4px 0 0">A living atlas of metallurgy — try a keyword, figure description, or question over the synthetic public demo records. Real corpus totals and public paper metadata live in <strong>library / map</strong>.</p>' +
+        '<div class="prompt-list">' +
+          '<button type="button" class="prompt-btn" data-q="sympathetic nucleation" data-m="all">sympathetic nucleation</button>' +
+          '<button type="button" class="prompt-btn" data-q="optical micrograph ferrite" data-m="figures">optical micrograph ferrite</button>' +
+          '<button type="button" class="prompt-btn" data-q="Are there negative results about bainite?" data-m="ask">Are there negative results about bainite?</button>' +
+          '<button type="button" class="prompt-btn" data-q="What is the boiling point of mercury?" data-m="ask">off-topic guard test (mercury)</button>' +
+        '</div>' +
+      '</section>';
+      $$(".prompt-btn", out).forEach(b => b.addEventListener("click", () => go("#/search" + qs({ mode: b.dataset.m, q: b.dataset.q }))));
+      return;
+    }
+
+    if (mode === "ask") {
+      out.innerHTML = q ? answerCard(runDemoAsk(q)) : '<p class="muted">Enter a question above.</p>';
+      wireCards(out);
+      return;
+    }
+
+    if (mode === "claims") {
+      const cHits = searchDemoClaims(q, { claim_type: params.claim_type, morphology: params.morphology });
+      let html = '<div class="row" style="margin-bottom:8px"><span class="num"><strong>' + cHits.length + '</strong> synthetic demo claims</span></div>' +
+        (cHits.length ? cHits.map(x => claimCard(x.row)).join("") : '<div class="card muted">No matching demo claims.</div>');
+      if (incP9) {
+        const caHits = searchDemoCatchall(q, incCov);
+        html += '<div class="sec-head"><h2>p9 catch-all (' + caHits.length + (incCov ? ", incl. covered" : ", deduped") + ')</h2></div>' +
+          (caHits.length ? caHits.map(x => catchallCard(x.row)).join("") : '<div class="card muted">No matching P9 statements.</div>');
+      }
+      out.innerHTML = html;
+      wireCards(out);
+      return;
+    }
+
+    if (mode === "figures") {
+      const fHits = searchDemoFigures(q, { type: params.type, tag: params.tag });
+      out.innerHTML = '<div class="row" style="margin-bottom:8px"><span class="num"><strong>' + fHits.length + '</strong> synthetic demo figures</span></div>' +
+        '<div class="fig-grid">' + (fHits.length ? fHits.map(x => figureCard(x.row)).join("") : '<div class="card muted">No matching demo figures.</div>') + '</div>';
+      wireCards(out);
+      return;
+    }
+
+    // Unified 'all'
+    const cHits = searchDemoClaims(q, {});
+    const fHits = searchDemoFigures(q, {});
+    const ans = q ? runDemoAsk(q) : null;
+    let html = "";
+    if (ans && (ans.found || looksLikeQuestion(q))) {
+      html += answerCard(ans, true);
+    }
+    html += '<div class="sec-head"><h2>claims <span class="muted num">(' + cHits.length + ')</span></h2>' +
+      (cHits.length > 5 ? '<button type="button" class="link" id="more-claims">all ' + cHits.length + ' claims →</button>' : "") + '</div>' +
+      (cHits.length ? cHits.slice(0, 5).map(x => claimCard(x.row)).join("") : '<p class="muted">No matching demo claims.</p>');
+    html += '<div class="sec-head"><h2>figures <span class="muted num">(' + fHits.length + ')</span></h2>' +
+      (fHits.length > 4 ? '<button type="button" class="link" id="more-figs">all ' + fHits.length + ' figures →</button>' : "") + '</div>' +
+      (fHits.length ? '<div class="fig-grid">' + fHits.slice(0, 4).map(x => figureCard(x.row)).join("") + '</div>' : '<p class="muted">No matching demo figures.</p>');
+    out.innerHTML = html;
+    if ($("#more-claims")) $("#more-claims").onclick = () => go("#/search" + qs({ mode: "claims", q }));
+    if ($("#more-figs")) $("#more-figs").onclick = () => go("#/search" + qs({ mode: "figures", q }));
+    wireCards(out);
+  }
+
+  /* ---------------------------------------------------------------- TAB 2: LIBRARY / MAP */
+  function buildRealPaperGraph() {
+    const papers = DATA.papers || [];
+    const nodes = papers.map(p => ({
+      id: p.pid,
+      label: (p.first_author || "paper") + (p.year ? " " + p.year : ""),
+      title: p.title,
+      first_author: p.first_author || "unknown",
+      year: p.year || null,
+      venue: p.venue || "other",
+      doi: p.doi || "",
+      real: true,
+    }));
+    const byVenue = {};
+    const byAuthor = {};
+    nodes.forEach(n => {
+      if (n.venue && n.venue !== "other") (byVenue[n.venue] = byVenue[n.venue] || []).push(n.id);
+      if (n.first_author && n.first_author !== "unknown") (byAuthor[n.first_author] = byAuthor[n.first_author] || []).push(n.id);
+    });
+    const edges = [];
+    const seen = new Set();
+    function addLink(a, b, label, weight) {
+      const k = a < b ? a + "|" + b : b + "|" + a;
+      if (seen.has(k) || a === b) return;
+      seen.add(k);
+      edges.push({ a, b, label, weight });
+    }
+    Object.keys(byAuthor).forEach(au => {
+      const ids = byAuthor[au];
+      for (let i = 0; i < ids.length - 1 && i < 6; i++) addLink(ids[i], ids[i + 1], "author: " + au, 3);
+    });
+    Object.keys(byVenue).forEach(v => {
+      const ids = byVenue[v];
+      for (let i = 0; i < ids.length - 1 && i < 8; i++) addLink(ids[i], ids[i + 1], v, 1);
+    });
+    return { nodes, edges };
+  }
+
+  function buildDemoConceptGraph() {
+    const papers = (DATA.demo.papers || []).map(p => ({
+      id: p.dpid, label: (p.first_author || p.dpid) + " " + p.year, title: p.title,
+      first_author: p.first_author, year: p.year, venue: p.venue, doi: "", real: false,
+    }));
+    const edges = [];
+    const byMorph = {};
+    (DATA.demo.claims || []).forEach(c => {
+      (byMorph[c.morphology] = byMorph[c.morphology] || new Set()).add(c.paper);
+    });
+    Object.keys(byMorph).forEach(m => {
+      const arr = Array.from(byMorph[m]);
+      for (let i = 0; i < arr.length; i++) {
+        for (let j = i + 1; j < arr.length; j++) edges.push({ a: arr[i], b: arr[j], label: m, weight: 2 });
+      }
+    });
+    return { nodes: papers, edges };
+  }
+
+  function viewLibrary(params) {
+    const ov = DATA.overview || {};
+    const realPapers = DATA.papers || [];
+    const years = Array.from(new Set(realPapers.map(p => p.year).filter(Boolean))).sort((a, b) => b - a);
+    const renderBars = (items, limit) => {
+      const list = (items || []).slice(0, limit || 8);
+      const mx = Math.max(1, ...list.map(x => x.count || 0));
+      return list.map(x => '<div class="bar-row"><span class="bar-lbl" title="' + esc(x.value) + '">' + esc(x.value) + '</span><div class="bar-track"><div class="bar-fill" style="width:' + Math.max(3, Math.round((x.count / mx) * 100)) + '%"></div></div><span class="bar-val">' + fmt(x.count) + '</span></div>').join("");
+    };
+
+    app.innerHTML = '<div class="view-enter">' +
+      '<div class="overview-strip">' +
+        '<div class="overview-nums">' +
+          '<span class="chip strong">REAL AGGREGATES</span>' +
+          '<span><b>' + fmt(ov.papers) + '</b> papers</span>' +
+          '<span><b>' + fmt(ov.claims) + '</b> claims</span>' +
+          '<span><b>' + fmt(ov.figures) + '</b> figures</span>' +
+          '<span><b>' + fmt(ov.relations) + '</b> relations</span>' +
+          '<span><b>' + fmt(ov.releases) + '</b> releases</span>' +
+        '</div>' +
+        '<button type="button" class="link" id="toggle-ov">corpus breakdown ▾</button>' +
+      '</div>' +
+      '<div id="ov-details" class="overview-details hidden">' +
+        '<div class="bars-grid">' +
+          '<div><h3>claim types (real)</h3>' + renderBars(DATA.facets.claim_type, 8) + '</div>' +
+          '<div><h3>figure types (real)</h3>' + renderBars(DATA.facets.figure_type, 8) + '</div>' +
+        '</div>' +
+        '<div style="margin-top:12px;padding-top:8px;border-top:1px solid var(--line)" class="row">' +
+          '<span class="muted">releases:</span>' +
+          (DATA.releases || []).map(r => '<span class="chip">' + esc(r.role) + ' · ' + fmt(r.papers) + ' papers · ' + fmt(r.claims) + ' claims</span>').join("") +
+        '</div>' +
+      '</div>' +
+      '<section class="rwin" id="map-win">' +
+        '<div class="rwin-head">' +
+          '<span class="rwin-title">paper &amp; knowledge map</span>' +
+          '<span class="muted num" id="map-meta"></span>' +
+          '<div class="rwin-controls">' +
+            '<select id="map-source" aria-label="Map source"><option value="real">real papers (' + realPapers.length + ')</option><option value="demo">synthetic demo map</option></select>' +
+            '<select id="map-axis" aria-label="Map grouping"><option value="venue">group: venue</option><option value="free">free layout</option></select>' +
+            '<input type="search" id="map-find" placeholder="highlight author or title…" aria-label="Highlight on map">' +
+            '<button type="button" class="link" id="map-toggle">hide</button>' +
+          '</div>' +
+        '</div>' +
+        '<div class="rwin-body" id="map-body">' +
+          '<div class="rgraph">' +
+            '<div class="rgraph-stage">' +
+              '<svg id="map-svg" class="rgraph-svg" viewBox="0 0 920 440" role="img" aria-label="Interactive paper map"></svg>' +
+              '<div class="rgraph-zoom">' +
+                '<button type="button" id="mz-out" aria-label="Zoom out">−</button>' +
+                '<button type="button" id="mz-fit">fit</button>' +
+                '<button type="button" id="mz-in" aria-label="Zoom in">+</button>' +
+              '</div>' +
+            '</div>' +
+            '<aside id="map-side" class="rgraph-side"></aside>' +
+          '</div>' +
+        '</div>' +
+      '</section>' +
+      '<div class="sec-head">' +
+        '<h2>papers <span class="muted num" id="lib-count">(' + fmt(realPapers.length) + ')</span> <span class="chip">REAL METADATA</span></h2>' +
+        '<div class="row">' +
+          '<input type="search" id="lib-q" value="' + esc(params.q || "") + '" placeholder="filter title, author, venue, DOI…" aria-label="Filter papers" style="width:240px">' +
+          '<select id="lib-year" aria-label="Filter by year"><option value="">all years</option>' + years.map(y => '<option value="' + y + '">' + y + '</option>').join("") + '</select>' +
+          '<select id="lib-sort" aria-label="Sort papers"><option value="year">sort: newest</option><option value="author">sort: author</option></select>' +
+        '</div>' +
+      '</div>' +
+      '<div id="lib-list"></div>' +
+      '<div id="lib-more" style="margin-top:10px;text-align:center"></div>' +
+    '</div>';
+
+    $("#toggle-ov").onclick = () => {
+      const hidden = $("#ov-details").classList.toggle("hidden");
+      $("#toggle-ov").textContent = hidden ? "corpus breakdown ▾" : "corpus breakdown ▴";
+    };
+    $("#map-toggle").onclick = () => {
+      const shut = $("#map-body").classList.toggle("hidden");
+      $("#map-win").classList.toggle("shut", shut);
+      $("#map-toggle").textContent = shut ? "show" : "hide";
+    };
+
+    initMap();
+    initPaperList(realPapers);
+  }
+
+  function initMap() {
+    const svg = $("#map-svg");
+    const side = $("#map-side");
+    const NS = "http://www.w3.org/2000/svg";
+    const W = 920, H = 440;
+    let cam = { x: 0, y: 0, k: 1 };
+    let selId = null;
+    let query = "";
+    let src = "real";
+    let axis = "venue";
+    const gRoot = document.createElementNS(NS, "g");
+    svg.replaceChildren(gRoot);
+
+    function sv(tag, attrs) {
+      const el = document.createElementNS(NS, tag);
+      Object.keys(attrs || {}).forEach(k => el.setAttribute(k, String(attrs[k])));
+      return el;
+    }
+
+    function renderGraph() {
+      const g = src === "demo" ? buildDemoConceptGraph() : buildRealPaperGraph();
+      const nodes = g.nodes.map((n, i) => Object.assign({}, n, { idx: i, x: W / 2, y: H / 2 }));
+      const byId = {};
+      nodes.forEach(n => { byId[n.id] = n; });
+      const edges = g.edges.filter(e => byId[e.a] && byId[e.b]);
+      const adj = {};
+      nodes.forEach(n => { adj[n.id] = []; });
+      edges.forEach(e => { adj[e.a].push({ id: e.b, label: e.label }); adj[e.b].push({ id: e.a, label: e.label }); });
+      $("#map-meta").textContent = nodes.length + " papers · " + edges.length + " links";
+
+      const years = nodes.map(n => Number(n.year)).filter(Boolean);
+      const minY = years.length ? Math.min.apply(null, years) : 1970;
+      const maxY = years.length ? Math.max.apply(null, years) : 2025;
+      const spanY = Math.max(1, maxY - minY);
+      const xForYear = y => y ? 125 + ((Number(y) - minY) / spanY) * (W - 170) : 95;
+
+      const bands = [];
+      if (axis === "free") {
+        nodes.forEach((n, i) => {
+          const ang = i * 2.39996, rad = 28 + Math.sqrt(i + 1) * 24;
+          n.x = Math.max(55, Math.min(W - 55, xForYear(n.year) * 0.55 + (W / 2 + Math.cos(ang) * rad) * 0.45));
+          n.y = Math.max(45, Math.min(H - 55, H / 2 + Math.sin(ang) * (rad * 0.65)));
+        });
+      } else {
+        const counts = {};
+        nodes.forEach(n => { const k = n.venue || "other"; counts[k] = (counts[k] || 0) + 1; });
+        const top = Object.entries(counts).filter(x => x[0] !== "other").sort((a, b) => b[1] - a[1]).slice(0, 7).map(x => x[0]);
+        const hasOther = nodes.some(n => top.indexOf(n.venue || "other") < 0);
+        const list = top.concat(hasOther ? ["other"] : []);
+        const rowH = (H - 72) / Math.max(1, list.length);
+        list.forEach((lbl, idx) => bands.push({ label: lbl, y: 34 + rowH * (idx + 0.5) }));
+        const bandY = Object.fromEntries(bands.map(b => [b.label, b.y]));
+        const seen = {};
+        nodes.forEach(n => {
+          const grp = top.indexOf(n.venue) >= 0 ? n.venue : (list.indexOf("other") >= 0 ? "other" : list[0]);
+          const slot = (seen[grp + ":" + (n.year || "x")] = (seen[grp + ":" + (n.year || "x")] || 0) + 1) - 1;
+          n.x = Math.max(130, Math.min(W - 40, xForYear(n.year) + ((slot % 3) - 1) * 9));
+          n.y = Math.max(24, Math.min(H - 42, (bandY[grp] || H / 2) + (Math.floor(slot / 3) % 2 === 0 ? 1 : -1) * Math.min(rowH * 0.34, 7 + slot * 4)));
+        });
+      }
+      for (let it = 0; it < 20; it++) {
+        for (let i = 0; i < nodes.length; i++) {
+          for (let j = i + 1; j < nodes.length; j++) {
+            const dx = nodes[j].x - nodes[i].x, dy = nodes[j].y - nodes[i].y, d2 = dx * dx + dy * dy;
+            if (d2 > 0.01 && d2 < 324) {
+              const d = Math.sqrt(d2), f = (18 - d) * 0.35;
+              nodes[i].x -= (dx / d) * f; nodes[i].y -= (dy / d) * f;
+              nodes[j].x += (dx / d) * f; nodes[j].y += (dy / d) * f;
+            }
+          }
+        }
+      }
+
+      gRoot.replaceChildren();
+      bands.forEach(b => {
+        gRoot.appendChild(sv("line", { x1: 118, y1: b.y, x2: W - 20, y2: b.y, stroke: "var(--line)", "stroke-width": 0.7, "stroke-dasharray": "2 4" }));
+        const t = sv("text", { x: 112, y: b.y + 4, "text-anchor": "end", fill: "var(--muted)", "font-size": 10 });
+        t.textContent = short(b.label, 20);
+        gRoot.appendChild(t);
+      });
+      if (years.length) {
+        gRoot.appendChild(sv("line", { x1: 120, y1: H - 22, x2: W - 30, y2: H - 22, stroke: "var(--line-strong)", "stroke-width": 0.8 }));
+        Array.from(new Set([minY, Math.round((minY + maxY) / 2), maxY])).forEach(yr => {
+          const tx = xForYear(yr);
+          gRoot.appendChild(sv("line", { x1: tx, y1: H - 22, x2: tx, y2: H - 17, stroke: "var(--line-strong)", "stroke-width": 0.8 }));
+          const t = sv("text", { x: tx, y: H - 7, "text-anchor": "middle", fill: "var(--muted)", "font-size": 10 });
+          t.textContent = String(yr);
+          gRoot.appendChild(t);
+        });
+      }
+      const edgeEls = edges.map(e => {
+        const a = byId[e.a], b = byId[e.b];
+        const l = sv("line", { class: "g-edge", x1: a.x, y1: a.y, x2: b.x, y2: b.y, stroke: "var(--line-strong)", "stroke-width": 1 });
+        l.dataset.a = e.a; l.dataset.b = e.b;
+        gRoot.appendChild(l);
+        return l;
+      });
+      const nodeEls = nodes.map(n => {
+        const r = n.real ? 5.2 : 7;
+        const ng = sv("g", { class: "g-node", transform: "translate(" + n.x.toFixed(1) + "," + n.y.toFixed(1) + ")", style: "cursor:pointer" });
+        const c = sv("circle", { r, fill: "var(--paper)", stroke: "var(--ink)", "stroke-width": 1.4 });
+        const tt = sv("title"); tt.textContent = n.label + " — " + n.title;
+        const lbl = sv("text", { x: r + 4, y: 3.5, fill: "var(--ink-2)", "font-size": 10 }); lbl.textContent = n.label;
+        ng.append(tt, c, lbl);
+        ng.addEventListener("click", ev => { ev.stopPropagation(); selId = selId === n.id ? null : n.id; paint(); });
+        gRoot.appendChild(ng);
+        return { ng, c, lbl, n };
+      });
+
+      function paint() {
+        const nbrs = new Set(selId ? (adj[selId] || []).map(x => x.id) : []);
+        if (selId) nbrs.add(selId);
+        const q = query.trim().toLowerCase();
+        nodeEls.forEach(({ ng, c, lbl, n }) => {
+          const hitQ = !q || (n.title + " " + n.first_author + " " + n.venue + " " + (n.year || "")).toLowerCase().indexOf(q) >= 0;
+          const on = selId ? nbrs.has(n.id) : hitQ;
+          ng.style.opacity = on ? "1" : "0.18";
+          c.setAttribute("fill", n.id === selId ? "var(--ink)" : "var(--paper)");
+          lbl.style.opacity = (n.id === selId || (q && hitQ) || (selId && nbrs.has(n.id)) || nodes.length <= 18) ? "1" : "0";
+        });
+        edgeEls.forEach(l => {
+          const on = selId ? (l.dataset.a === selId || l.dataset.b === selId) : !q;
+          l.style.opacity = selId ? (on ? "0.9" : "0.05") : (q ? "0.08" : "0.24");
+          l.setAttribute("stroke", selId && on ? "var(--ink)" : "var(--line-strong)");
+        });
+        if (!selId || !byId[selId]) {
+          side.innerHTML = '<div class="muted">Click any paper node to inspect its bibliography and related papers.</div>' +
+            '<div class="row" style="gap:5px"><span class="chip">' + (src === "demo" ? "SYNTHETIC / DEMO" : "REAL METADATA") + '</span><span class="chip">' + nodes.length + ' nodes</span></div>';
+        } else {
+          const n = byId[selId];
+          const nl = (adj[selId] || []).slice(0, 8);
+          side.innerHTML =
+            '<div style="font-weight:500">' + esc(n.title) + '</div>' +
+            '<div class="muted" style="font-size:12px">' + esc(n.first_author) + ' · ' + esc(n.year || "–") + (n.venue ? " · " + esc(n.venue) : "") + '</div>' +
+            '<div class="row"><button type="button" class="go" style="padding:4px 10px" id="map-open-p">open paper</button></div>' +
+            (nl.length ? '<div><div class="muted" style="font-size:12px">connected (' + nl.length + ')</div><ul class="rgraph-links">' +
+              nl.map(x => '<li><button type="button" class="link" data-j="' + esc(x.id) + '">' + esc(byId[x.id].label) + '</button> <span class="muted" style="font-size:11px">(' + esc(short(x.label, 24)) + ')</span></li>').join("") +
+            '</ul></div>' : "");
+          $("#map-open-p").onclick = () => openPaperDrawer(n.id);
+          $$("[data-j]", side).forEach(b => b.onclick = () => { selId = b.dataset.j; paint(); });
+        }
+      }
+
+      svg.onclick = () => { if (selId) { selId = null; paint(); } };
+      $("#map-find").oninput = e => { query = e.target.value; paint(); };
+      gRoot.setAttribute("transform", "translate(" + cam.x.toFixed(1) + "," + cam.y.toFixed(1) + ") scale(" + cam.k.toFixed(3) + ")");
+      paint();
+    }
+
+    let drag = null;
+    svg.addEventListener("mousedown", e => { drag = { x: e.clientX, y: e.clientY, cx: cam.x, cy: cam.y }; });
+    window.addEventListener("mousemove", e => {
+      if (!drag) return;
+      cam.x = drag.cx + (e.clientX - drag.x); cam.y = drag.cy + (e.clientY - drag.y);
+      gRoot.setAttribute("transform", "translate(" + cam.x.toFixed(1) + "," + cam.y.toFixed(1) + ") scale(" + cam.k.toFixed(3) + ")");
+    });
+    window.addEventListener("mouseup", () => { drag = null; });
+    const zoomBy = f => {
+      const nk = Math.max(0.65, Math.min(4, cam.k * f));
+      cam.x = W / 2 - (W / 2 - cam.x) * (nk / cam.k);
+      cam.y = H / 2 - (H / 2 - cam.y) * (nk / cam.k);
+      cam.k = nk;
+      gRoot.setAttribute("transform", "translate(" + cam.x.toFixed(1) + "," + cam.y.toFixed(1) + ") scale(" + cam.k.toFixed(3) + ")");
+    };
+    $("#mz-in").onclick = () => zoomBy(1.25);
+    $("#mz-out").onclick = () => zoomBy(0.8);
+    $("#mz-fit").onclick = () => { cam = { x: 0, y: 0, k: 1 }; gRoot.setAttribute("transform", "translate(0,0) scale(1)"); };
+    $("#map-source").onchange = e => { src = e.target.value; selId = null; renderGraph(); };
+    $("#map-axis").onchange = e => { axis = e.target.value; renderGraph(); };
+    renderGraph();
+  }
+
+  function initPaperList(realPapers) {
+    let shown = 25;
+    function draw() {
+      const q = ($("#lib-q").value || "").trim().toLowerCase();
+      const yr = $("#lib-year").value;
+      const sort = $("#lib-sort").value;
+      let rows = realPapers.filter(p => {
+        if (yr && String(p.year || "") !== yr) return false;
+        if (q && (p.title + " " + (p.first_author || "") + " " + (p.venue || "") + " " + (p.doi || "")).toLowerCase().indexOf(q) < 0) return false;
+        return true;
+      });
+      rows = rows.slice().sort((a, b) => sort === "author"
+        ? String(a.first_author || "").localeCompare(String(b.first_author || ""))
+        : ((b.year || 0) - (a.year || 0)) || String(a.first_author || "").localeCompare(String(b.first_author || "")));
+      $("#lib-count").textContent = "(" + fmt(rows.length) + ")";
+      const slice = rows.slice(0, shown);
+      $("#lib-list").innerHTML = slice.length ? slice.map(p =>
+        '<div class="paper-row" data-open-paper="' + esc(p.pid) + '" tabindex="0">' +
+          '<div class="paper-row-main">' +
+            '<div class="paper-row-title">' + esc(p.title) + '</div>' +
+            '<div class="paper-row-sub">' + esc(p.first_author || "–") + ' · ' + esc(p.year || "–") + (p.venue ? " · " + esc(p.venue) : "") + (p.doi ? " · doi " + esc(p.doi) : "") + '</div>' +
+          '</div>' +
+          '<div class="paper-row-counts"><code>' + esc(p.pid) + '</code></div>' +
+        '</div>'
+      ).join("") : '<div class="card muted">No matching papers.</div>';
+      $$("[data-open-paper]", $("#lib-list")).forEach(el => {
+        const open = () => openPaperDrawer(el.dataset.openPaper);
+        el.onclick = open;
+        el.onkeydown = e => { if (e.key === "Enter") open(); };
+      });
+      $("#lib-more").innerHTML = rows.length > shown ? '<button type="button" class="btn-ghost" id="btn-more-p">show more (' + (rows.length - shown) + ' remaining)</button>' : "";
+      if ($("#btn-more-p")) $("#btn-more-p").onclick = () => { shown += 25; draw(); };
+    }
+    $("#lib-q").oninput = () => { shown = 25; draw(); };
+    $("#lib-year").onchange = () => { shown = 25; draw(); };
+    $("#lib-sort").onchange = () => { shown = 25; draw(); };
+    draw();
+  }
+
+  /* On-demand Paper Detail Drawer */
+  function openPaperDrawer(id) {
+    const rp = (DATA.papers || []).find(p => p.pid === id);
+    const dp = demoPaperMap[id];
+    const p = rp || dp;
+    if (!p) return;
+    const isReal = Boolean(rp);
+    const claims = isReal ? (DATA.demo.claims || []).slice(0, 3) : (DATA.demo.claims || []).filter(c => c.paper === dp.dpid);
+    const drawer = $("#drawer");
+    drawer.classList.remove("hidden");
+    drawer.onclick = ev => { if (ev.target === drawer) closeDrawer(); };
+    drawer.innerHTML = '<div class="drawer-panel">' +
+      '<div class="drawer-head">' +
+        '<div style="flex:1;min-width:0">' +
+          '<div class="row" style="margin-bottom:4px"><span class="chip ' + (isReal ? "strong" : "dashed") + '">' + (isReal ? "REAL METADATA" : "SYNTHETIC / DEMO PAPER") + '</span><code>' + esc(p.pid || p.dpid) + '</code></div>' +
+          '<h1 style="margin:0 0 4px">' + esc(p.title) + '</h1>' +
+          '<div class="muted" style="font-size:12px">' + esc(p.first_author || "–") + ' · ' + esc(p.year || "–") + (p.venue ? " · " + esc(p.venue) : "") + (p.doi ? ' · <a href="https://doi.org/' + esc(p.doi) + '" target="_blank" rel="noopener">' + esc(p.doi) + '</a>' : "") + '</div>' +
+        '</div>' +
+        '<button type="button" class="link" id="close-drawer">close ✕</button>' +
+      '</div>' +
+      '<div class="drawer-body">' +
+        (isReal ? '<p class="muted" style="margin:0 0 12px">Public bibliographic metadata only. No verbatim quotes, claim text, captions, figure crops, or PDFs are exported. Expand below to inspect illustrative <strong>SYNTHETIC / DEMO</strong> claim cards.</p>' +
+          '<details class="card"><summary>illustrative synthetic claim layout (' + claims.length + ')</summary><div style="margin-top:10px">' + claims.map(claimCard).join("") + '</div></details>'
+          : '<h3>synthetic demo claims (' + claims.length + ')</h3>' + claims.map(claimCard).join("")) +
+      '</div>' +
+    '</div>';
+    $("#close-drawer").onclick = closeDrawer;
+    wireCards(drawer);
+  }
+  function closeDrawer() { $("#drawer").classList.add("hidden"); $("#drawer").innerHTML = ""; }
+
+  /* On-demand Figure Modal */
+  function openFigureModal(id) {
+    const f = (DATA.demo.figures || []).find(x => x.id === id);
+    if (!f) return;
+    const m = $("#modal");
+    m.classList.remove("hidden");
+    m.onclick = ev => { if (ev.target === m) closeModal(); };
+    m.innerHTML = '<div class="modal-box">' +
+      '<div class="row between" style="margin-bottom:8px"><h2 style="margin:0">' + esc(f.id) + ' · ' + esc(f.figure_type) + '</h2><button type="button" class="link" id="close-modal">close ✕</button></div>' +
+      '<div style="background:var(--grey-100);border:1px solid var(--line);padding:10px;margin-bottom:10px">' + placeholderSvg(f) + '</div>' +
+      '<p style="margin:6px 0">' + esc(f.description) + '</p>' +
+      '<div class="row" style="gap:5px"><span class="chip dashed">SYNTHETIC / DEMO</span>' + (f.tags || []).map(t => '<span class="chip">' + esc(t) + '</span>').join("") + '</div>' +
+    '</div>';
+    $("#close-modal").onclick = closeModal;
+  }
+
+  /* On-demand PDF Drop Simulation Modal */
+  function openUploadModal() {
+    const cfg = DATA.demo.upload_simulation || {};
+    const m = $("#modal");
+    m.classList.remove("hidden");
+    m.onclick = ev => { if (ev.target === m) closeModal(); };
+    m.innerHTML = '<div class="modal-box">' +
+      '<div class="row between" style="margin-bottom:8px"><h2 style="margin:0">drop a pdf <span class="chip dashed">PUBLIC DEMO SIMULATION</span></h2><button type="button" class="link" id="close-modal">close ✕</button></div>' +
+      '<p class="muted" style="margin:0 0 12px">' + esc(cfg.note || "Browser-only validation.") + ' Checks <code>.pdf</code> suffix, size &le; 60 MB, and <code>%PDF-</code> header locally. Nothing is uploaded or stored.</p>' +
+      '<div class="dropzone" id="dz" tabindex="0" role="button">' +
+        '<div><strong>drop a pdf here</strong> or click to choose a file</div>' +
+        '<div class="muted" style="font-size:12px;margin-top:3px">browser-only validation · nothing leaves your machine</div>' +
+        '<input type="file" id="pdf-in" accept=".pdf,application/pdf" class="hidden">' +
+      '</div>' +
+      '<div class="row" style="margin-top:10px"><button type="button" class="btn-ghost" id="sim-btn">simulate with synthetic sample pdf</button></div>' +
+      '<div id="up-out" style="margin-top:10px"></div>' +
+    '</div>';
+    $("#close-modal").onclick = closeModal;
+    const dz = $("#dz"), inp = $("#pdf-in"), out = $("#up-out");
+    function sim(name, bytes) {
+      const stages = DATA.demo.stages || [];
+      out.innerHTML = '<div class="card"><div class="row"><span class="chip strong">validated in browser</span><span>' + esc(name) + ' (' + fmt(bytes) + ' B) · stored remotely: false</span></div>' +
+        '<ul class="stage-list">' + stages.map(s => '<li><span class="dot"></span><code>' + esc(s.stage) + '</code><span>' + esc(s.label) + '</span></li>').join("") + '</ul></div>';
+    }
+    function check(file) {
+      if (!file) return;
+      if (!file.name.toLowerCase().endsWith(cfg.suffix || ".pdf")) { out.innerHTML = '<div class="notfound-box">Rejected: file must end with .pdf</div>'; return; }
+      if (file.size > (cfg.max_bytes || 62914560)) { out.innerHTML = '<div class="notfound-box">Rejected: file exceeds 60 MB limit</div>'; return; }
+      const r = new FileReader();
+      r.onload = () => {
+        const b = new Uint8Array(r.result || new ArrayBuffer(0));
+        const head = String.fromCharCode.apply(null, Array.from(b.slice(0, 5)));
+        if (head !== (cfg.header || "%PDF-")) { out.innerHTML = '<div class="notfound-box">Rejected: missing %PDF- header</div>'; return; }
+        sim(file.name, file.size);
+      };
+      r.readAsArrayBuffer(file.slice(0, 8));
+    }
+    dz.onclick = () => inp.click();
+    dz.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); inp.click(); } };
+    inp.onchange = () => { if (inp.files && inp.files[0]) check(inp.files[0]); };
+    dz.ondragover = e => { e.preventDefault(); dz.classList.add("dragover"); };
+    dz.ondragleave = () => dz.classList.remove("dragover");
+    dz.ondrop = e => { e.preventDefault(); dz.classList.remove("dragover"); if (e.dataTransfer && e.dataTransfer.files[0]) check(e.dataTransfer.files[0]); };
+    $("#sim-btn").onclick = () => sim("synthetic_demo_paper.pdf", 428192);
+  }
+  function closeModal() { $("#modal").classList.add("hidden"); $("#modal").innerHTML = ""; }
+
+  /* Router (strictly 2 primary tabs; legacy hashes supported) */
+  function route() {
+    const st = hashState();
+    const isLib = ["library", "papers", "paper", "overview", "concepts"].indexOf(st.route) >= 0;
+    const active = isLib ? "library" : "search";
+    $$("#tabs a[data-tab]").forEach(a => a.classList.toggle("on", a.getAttribute("data-tab") === active));
+
+    if (st.route === "upload") {
+      viewLibrary({});
+      openUploadModal();
+    } else if (isLib) {
+      viewLibrary(st.params);
+      if ((st.route === "papers" || st.route === "paper") && st.sub) openPaperDrawer(st.sub);
+    } else {
+      const p = Object.assign({}, st.params);
+      if (st.route === "claims") p.mode = "claims";
+      else if (st.route === "catchall") { p.mode = "claims"; p.p9 = "1"; }
+      else if (st.route === "figures") p.mode = "figures";
+      else if (st.route === "ask") p.mode = "ask";
+      viewSearch(p);
+    }
+    window.scrollTo(0, 0);
+  }
+
+  $("#rel-count").textContent = fmt((DATA.overview || {}).papers) + " papers · " + fmt((DATA.overview || {}).claims) + " claims";
+  $("#btn-upload").addEventListener("click", openUploadModal);
+  window.addEventListener("keydown", e => { if (e.key === "Escape") { closeModal(); closeDrawer(); } });
+  window.addEventListener("hashchange", route);
+  route();
+})();
