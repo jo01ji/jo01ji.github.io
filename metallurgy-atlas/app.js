@@ -58,7 +58,7 @@
   function dialogBackground() { return [$("#app"), $("header.top"), $("footer.foot")].filter(Boolean); }
   function focusFirst(root) {
     const sel = 'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
-    const list = $$(sel, root).filter(el => el.offsetParent !== null);
+    const list = $$(sel, root).filter(el => el.offsetParent !== null && !el.closest('details:not([open])'));
     const target = list[0] || root;
     if (target === root) root.setAttribute("tabindex", "-1");
     try { target.focus(); } catch (e) {}
@@ -90,7 +90,7 @@
   function trapTab(e, root) {
     if (e.key !== "Tab") return;
     const list = $$('button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])', root)
-      .filter(el => el.offsetParent !== null);
+      .filter(el => el.offsetParent !== null && !el.closest('details:not([open])'));
     if (!list.length) { e.preventDefault(); root.focus(); return; }
     const first = list[0], last = list[list.length - 1];
     if (e.shiftKey && (document.activeElement === first || !root.contains(document.activeElement))) {
@@ -536,7 +536,20 @@
     vals.tier_exact = fmt(t.exact || 0);
     vals.tier_normalised = fmt(t.normalised || 0);
     vals.tier_not_found = fmt(t.not_found || 0);
-    vals.pin_checks = fmt(e.pin_checks || 0);
+    vals.pin_checks = fmt(e.pin_checks ?? 0);
+    vals.pin_checks_passed = fmt(e.pin_checks_passed ?? 0);
+    vals.stores_pinned = fmt(e.stores_pinned ?? 0);
+    vals.pins_verified = fmt(e.pins_verified ?? e.stores_pinned ?? 0);
+    vals.pin_stale_count = fmt(e.pin_stale_releases || 0);
+    vals.pin_status_note = e.pin_status_note || "";
+    vals.raw_relations_total = fmt(e.raw_relations_total || 0);
+    vals.raw_methods = fmt(e.raw_methods || 0);
+    vals.dropped_relations = fmt(e.dropped_relations || 0);
+    vals.dropped_methods = fmt(e.dropped_methods || 0);
+    vals.dropped_external_relations = fmt(e.dropped_external_relations || 0);
+    vals.dropped_unlinked_relations = fmt(e.dropped_unlinked_relations || 0);
+    vals.dropped_external_methods = fmt(e.dropped_external_methods || 0);
+    vals.dropped_unlinked_methods = fmt(e.dropped_unlinked_methods || 0);
     vals.relation_export_version = e.export_version || "";
     vals.rule_version = e.rule_version || "";
     vals.judge_version = e.judge_version || "";
@@ -856,7 +869,7 @@
       '<div class="sec-head">' +
         '<h2>papers <span class="muted num" id="lib-count">(' + fmt(realPapers.length) + ')</span> <span class="chip">REAL METADATA</span></h2>' +
         '<div class="row">' +
-          '<input type="search" id="lib-q" value="' + esc(params.q || "") + '" placeholder="filter title, author, venue, DOI…" aria-label="Filter papers" style="width:240px">' +
+          '<input type="search" id="lib-q" value="' + esc(params.q || "") + '" placeholder="filter title, author, venue, DOI…" aria-label="Filter papers" >' +
           '<select id="lib-year" aria-label="Filter by year"><option value="">all years</option>' + years.map(y => '<option value="' + y + '">' + y + '</option>').join("") + '</select>' +
           '<select id="lib-scope" aria-label="Filter by catalogue scope"><option value="">scope: all</option><option value="pt">catalogue PT · have (' + fmt((DATA.catalogue || {}).scope_pt_have || realPapers.length) + ')</option><option value="non_pt">non-PT (' + fmt((DATA.catalogue || {}).non_pt || 0) + ')</option></select>' +
           '<select id="lib-wave" aria-label="Filter by wave provenance"><option value="">all waves (catalogue PT)</option><option value="core">core waves 1-3 (' + fmt(realPapers.filter(p => p.wave_group === "core").length) + ')</option><option value="wave_4a">wave 4a cleaned PT (' + fmt(realPapers.filter(p => p.wave_group === "wave_4a").length) + ')</option><option value="later_wave">later released waves (' + fmt(realPapers.filter(p => p.wave_group === "later_wave").length) + ')</option></select>' +

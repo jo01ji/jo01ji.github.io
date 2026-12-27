@@ -464,11 +464,15 @@ main#app { flex: 1 0 auto; padding-top: 22px; padding-bottom: 42px; }
 
 .sec-head {
   display: flex; align-items: baseline; justify-content: space-between;
+  flex-wrap: wrap; min-width: 0;
   gap: 10px; margin: 18px 0 8px;
   padding-bottom: 4px;
   border-bottom: 1px solid var(--line);
 }
+.sec-head > * { min-width: 0; max-width: 100%; }
 .sec-head h2 { margin: 0; font-size: var(--size-l); }
+.sec-head .row { min-width: 0; max-width: 100%; }
+#lib-q { width: 100%; max-width: 240px; min-width: 0; }
 
 /* Grounded Answer block */
 .answer-card {
@@ -898,7 +902,7 @@ table.slim th { color: var(--muted); font-weight: 500; border-bottom-color: var(
   .top nav { gap: 4px; }
   .theme-btn { width: 44px; height: 44px; }
   .tab { padding: 9px 10px 10px; min-height: 44px; }
-  .arm { padding: 8px 0; min-height: 40px; }
+  .arm { padding: 8px 6px; min-width: 44px; min-height: 44px; }
   .link, .btn-ghost, button.chip, a.chip { min-height: 36px; }
   .topright .link, .drawer-head .link, .modal-box .link { min-height: 44px; }
   .rgraph-zoom button { min-width: 44px; min-height: 44px; }
@@ -910,6 +914,8 @@ table.slim th { color: var(--muted); font-weight: 500; border-bottom-color: var(
   .top { padding: 10px 12px 0; }
   .topright { gap: 8px; }
   .top-stat { display: none; }
+  .sec-head { align-items: flex-start; }
+  .sec-head .row { flex: 1 1 100%; width: 100%; }
   .method-grid { grid-template-columns: minmax(0, 1fr); }
   .search-bar-sub { align-items: flex-start; }
 }
