@@ -405,12 +405,12 @@
 
     app.innerHTML = '<div class="search-shell view-enter">' +
       '<form id="search-form" class="search-box">' +
-        '<input type="search" id="sq" value="' + esc(q) + '" placeholder="search demo claims, figures, relations (e.g. same_alloy), or ask a question…" aria-label="Search or ask">' +
+        '<input type="search" id="sq" value="' + esc(q) + '" placeholder="Enter a phrase, claim, question, or experiment…" aria-label="Search or ask">' +
         '<button type="submit" class="go">' + (mode === "ask" ? "ask" : "search") + '</button>' +
       '</form>' +
       '<div class="search-bar-sub">' +
         '<div class="arms" role="tablist" aria-label="Search scope">' +
-          ["all", "claims", "figures", "relations", "ask"].map(k => '<button type="button" class="arm' + (mode === k ? " on" : "") + '" data-scope="' + k + '" role="tab" aria-selected="' + (mode === k) + '">' + k + '</button>').join("") +
+          [["all", "everything at once"], ["claims", "directly related claims"], ["figures", "figures"], ["relations", "relationships between demo records"], ["ask", "grounded question answering"]].map(pair => '<button type="button" class="arm' + (mode === pair[0] ? " on" : "") + '" data-scope="' + pair[0] + '" role="tab" aria-selected="' + (mode === pair[0]) + '" title="' + esc(pair[1]) + '">' + pair[0] + '</button>').join("") +
         '</div>' +
         '<span class="chip dashed">SYNTHETIC / DEMO records · offline</span>' +
       '</div>' +
@@ -449,7 +449,7 @@
     if (!hasFilter) {
       out.innerHTML = '<section class="empty-guide">' +
         '<h1>search the metallurgy atlas</h1>' +
-        '<p class="muted" style="margin:4px 0 0">A living atlas of metallurgy — try a keyword, figure description, or question over the synthetic public demo records. Real corpus totals and public paper metadata live in <strong>library / map</strong>. <button type="button" class="link" id="to-method">how this Atlas is built →</button></p>' +
+        '<p class="muted" style="margin:4px 0 0">Enter a phrase, claim, question, or experiment above. Directly related demo claims, figures and relationships appear here (SYNTHETIC / DEMO records). Real corpus totals and public paper metadata live in <strong>library / map</strong>. <button type="button" class="link" id="to-method">how this Atlas is built →</button></p>' +
         '<div class="prompt-list">' +
           '<button type="button" class="prompt-btn" data-q="sympathetic nucleation" data-m="all">sympathetic nucleation</button>' +
           '<button type="button" class="prompt-btn" data-q="optical micrograph ferrite" data-m="figures">optical micrograph ferrite</button>' +
@@ -468,10 +468,11 @@
       const rows = filterDemoRelations(q, params);
       const defaultRows = allRel.filter(relationDefaultVisible).filter(r => !params.scope || r.scope === params.scope);
       const hidden = Math.max(0, allRel.filter(r => (!params.scope || r.scope === params.scope) && (!params.kind || r.kind === params.kind) && (!params.relation || r.relation === params.relation)).length - rows.length);
-      out.innerHTML = '<div class="row" style="margin-bottom:8px"><span class="num"><strong>' + rows.length + '</strong> synthetic demo relations</span>' +
+      out.innerHTML = '<p class="muted" style="margin:0 0 8px">Here shows the relationships between demo records. Each row carries its rule and provenance; rejected and flagged rows stay hidden until you include them.</p>' +
+        '<div class="row" style="margin-bottom:8px"><span class="num"><strong>' + rows.length + '</strong> relationships between demo records</span>' +
         (hidden ? '<span class="chip dashed">' + hidden + ' flagged / uncertain / rejected hidden by default</span>' : '<span class="chip">quote-free metadata</span>') +
-        '<span class="spacer"></span><span class="muted" style="font-size:12px">REAL aggregate relation counts live in library / map</span></div>' +
-        (rows.length ? rows.map(relationCard).join("") : '<div class="card muted">No matching demo relations under current filter.</div>');
+        '<span class="spacer"></span><span class="muted" style="font-size:12px">REAL aggregate counts live in library / map</span></div>' +
+        (rows.length ? rows.map(relationCard).join("") : '<div class="card muted">No matching demo relationships under current filter. Try a broader term or clear the filters.</div>');
       return;
     }
 
@@ -483,12 +484,12 @@
 
     if (mode === "claims") {
       const cHits = searchDemoClaims(q, { claim_type: params.claim_type, morphology: params.morphology });
-      let html = '<div class="row" style="margin-bottom:8px"><span class="num"><strong>' + cHits.length + '</strong> synthetic demo claims</span></div>' +
-        (cHits.length ? cHits.map(x => claimCard(x.row)).join("") : '<div class="card muted">No matching demo claims.</div>');
+      let html = '<div class="row" style="margin-bottom:8px"><span class="num"><strong>' + cHits.length + '</strong> directly related demo claims</span><span class="chip dashed">SYNTHETIC / DEMO</span></div>' +
+        (cHits.length ? cHits.map(x => claimCard(x.row)).join("") : '<div class="card muted">No matching demo claims. Try a broader term, clear claim type or morphology, or switch to all.</div>');
       if (incP9) {
         const caHits = searchDemoCatchall(q, incCov);
         html += '<div class="sec-head"><h2>p9 catch-all (' + caHits.length + (incCov ? ", incl. covered" : ", deduped") + ')</h2></div>' +
-          (caHits.length ? caHits.map(x => catchallCard(x.row)).join("") : '<div class="card muted">No matching P9 statements.</div>');
+          (caHits.length ? caHits.map(x => catchallCard(x.row)).join("") : '<div class="card muted">No matching P9 statements. Try a broader term, or turn include p9 catch-all on or off.</div>');
       }
       out.innerHTML = html;
       wireCards(out);
@@ -497,8 +498,8 @@
 
     if (mode === "figures") {
       const fHits = searchDemoFigures(q, { type: params.type, tag: params.tag });
-      out.innerHTML = '<div class="row" style="margin-bottom:8px"><span class="num"><strong>' + fHits.length + '</strong> synthetic demo figures</span></div>' +
-        '<div class="fig-grid">' + (fHits.length ? fHits.map(x => figureCard(x.row)).join("") : '<div class="card muted">No matching demo figures.</div>') + '</div>';
+      out.innerHTML = '<div class="row" style="margin-bottom:8px"><span class="num"><strong>' + fHits.length + '</strong> related demo figures</span><span class="chip dashed">SYNTHETIC / DEMO</span></div>' +
+        '<div class="fig-grid">' + (fHits.length ? fHits.map(x => figureCard(x.row)).join("") : '<div class="card muted">No matching demo figures. Try a broader description, or clear the figure type or tag filter.</div>') + '</div>';
       wireCards(out);
       return;
     }
@@ -511,16 +512,16 @@
     if (ans && (ans.found || looksLikeQuestion(q))) {
       html += answerCard(ans, true);
     }
-    html += '<div class="sec-head"><h2>claims <span class="muted num">(' + cHits.length + ')</span></h2>' +
-      (cHits.length > 5 ? '<button type="button" class="link" id="more-claims">all ' + cHits.length + ' claims →</button>' : "") + '</div>' +
-      (cHits.length ? cHits.slice(0, 5).map(x => claimCard(x.row)).join("") : '<p class="muted">No matching demo claims.</p>');
-    html += '<div class="sec-head"><h2>figures <span class="muted num">(' + fHits.length + ')</span></h2>' +
+    html += '<div class="sec-head"><h2>directly related claims <span class="muted num">(' + cHits.length + ')</span></h2>' +
+      (cHits.length > 5 ? '<button type="button" class="link" id="more-claims">all ' + cHits.length + ' demo claims →</button>' : "") + '</div>' +
+      (cHits.length ? cHits.slice(0, 5).map(x => claimCard(x.row)).join("") : '<p class="muted">No matching demo claims. Try a broader term or switch mode.</p>');
+    html += '<div class="sec-head"><h2>related figures <span class="muted num">(' + fHits.length + ')</span></h2>' +
       (fHits.length > 4 ? '<button type="button" class="link" id="more-figs">all ' + fHits.length + ' figures →</button>' : "") + '</div>' +
-      (fHits.length ? '<div class="fig-grid">' + fHits.slice(0, 4).map(x => figureCard(x.row)).join("") + '</div>' : '<p class="muted">No matching demo figures.</p>');
+      (fHits.length ? '<div class="fig-grid">' + fHits.slice(0, 4).map(x => figureCard(x.row)).join("") + '</div>' : '<p class="muted">No matching demo figures. Try a broader description or switch mode.</p>');
     const rHits = filterDemoRelations(q, {});
-    html += '<div class="sec-head"><h2>relations <span class="muted num">(' + rHits.length + ')</span></h2>' +
-      '<button type="button" class="link" id="more-rels">all relations →</button></div>' +
-      (rHits.length ? rHits.slice(0, 3).map(relationCard).join("") : '<p class="muted">No matching demo relations.</p>');
+    html += '<div class="sec-head"><h2>relationships between demo records <span class="muted num">(' + rHits.length + ')</span></h2>' +
+      '<button type="button" class="link" id="more-rels">all relationships →</button></div>' +
+      (rHits.length ? rHits.slice(0, 3).map(relationCard).join("") : '<p class="muted">No matching demo relationships. Try a broader term or clear the filters.</p>');
     out.innerHTML = html;
     if ($("#more-claims")) $("#more-claims").onclick = () => go("#/search" + qs({ mode: "claims", q }));
     if ($("#more-figs")) $("#more-figs").onclick = () => go("#/search" + qs({ mode: "figures", q }));
@@ -632,6 +633,28 @@
         </div>${exp.pin_status_note ? `<div class="method-callout"><strong>Pin verification.</strong> ${esc(exp.pin_status_note)}</div>` : ""}` : "";
     const openness = (ct.openness || []).map(x => `<li>${T(x)}</li>`).join("");
     const scopeNotice = ct.scope_notice ? `<div class="scope-notice"><span class="chip strong">catalogue scope</span> <span>${T(ct.scope_notice)}</span></div>` : "";
+    const tourPanes = ct.tutorial_panes_public || ct.tutorial_panes_local || [];
+    const tourSteps = ct.tutorial_steps_public || ct.tutorial_steps_local || [];
+    const tourLink = l => `<a class="chip" href="${esc(l.href || '#/search')}">${T(l.label || 'open')}</a>`;
+    const tourHtml = tourSteps.length ? `<details class="method-sec" id="m-tutorial"><summary><span class="m-num">00</span><span>${esc(ct.tutorial_title || "Quick guided example")}</span><span class="muted">optional quick tour</span></summary>
+        <div class="method-sec-body">
+          <p class="muted">${T(ct.tutorial_intro || "")}</p>
+          <h3 style="margin-top:10px">What each part means</h3>
+          <div class="method-grid">${tourPanes.map(p => `<article class="method-card"><div class="row"><h3>${T(p.area)}</h3></div><p>${T(p.text)}</p></article>`).join("")}</div>
+          <h3 style="margin-top:14px">Worked example</h3>
+          <ol class="tour-steps">${tourSteps.map((st, i) => `<li class="tour-step">
+            <div class="tour-num" aria-hidden="true">${i + 1}</div>
+            <article class="tour-card">
+              <h3>${T(st.title)}</h3>
+              <p>${T(st.what)}</p>
+              <p class="tour-try"><span class="chip strong">Try it</span> <span>${T(st.try)}</span>${(st.links || []).length ? `<span class="tour-links">${(st.links || []).map(tourLink).join("")}</span>` : ""}</p>
+              <dl class="tour-notes">
+                <div><dt>What you should see</dt><dd>${T(st.see)}</dd></div>
+                <div><dt>What it means</dt><dd>${T(st.means)}</dd></div>
+                <div><dt>What it does NOT mean</dt><dd>${T(st.not_mean)}</dd></div>
+              </dl>
+            </article></li>`).join("")}</ol>
+        </div></details>` : "";
 
     return `<div class="method-shell view-enter">
       <header class="method-hero">
@@ -641,6 +664,7 @@
         <div class="method-stats">${stats}</div>
         ${scopeNotice}
         <nav class="method-jump" aria-label="Jump to method sections">
+          <button type="button" class="prompt-btn" data-method-open="m-tutorial">quick tour</button>
           <button type="button" class="prompt-btn" data-method-open="m-inside">what's inside</button>
           <button type="button" class="prompt-btn" data-method-open="m-checks">checks &amp; gates</button>
           <button type="button" class="prompt-btn" data-method-open="m-graph">graph layers</button>
@@ -663,6 +687,7 @@
       </section>
 
       <section class="method-details" aria-label="Method details">
+        ${tourHtml}
         <details class="method-sec" id="m-inside"><summary><span class="m-num">01</span><span>${esc(ct.contains_title || "What the Atlas contains")}</span><span class="muted">counts generated from this index</span></summary>
           <div class="method-sec-body"><p class="muted">${esc(ct.contains_intro || "")}</p><div class="method-grid">${card(ct.contains)}</div></div></details>
         <details class="method-sec" id="m-checks"><summary><span class="m-num">02</span><span>${esc(ct.checks_title || "Checks and gates")}</span><span class="muted">anchoring · schema · invariants · pins</span></summary>
@@ -673,7 +698,7 @@
           <div class="method-sec-body"><p class="muted">${esc(ct.local_intro || "")}</p><div class="method-grid">${card(ct.local_public)}</div></div></details>
         <details class="method-sec" id="m-limits"><summary><span class="m-num">05</span><span>${esc(ct.limits_title || "What we do not claim")}</span><span class="muted">honest limits</span></summary>
           <div class="method-sec-body"><p class="muted">${esc(ct.limits_intro || "")}</p><div class="method-grid">${card(ct.limits)}</div></div></details>
-        <details class="method-sec" id="m-ui"><summary><span class="m-num">06</span><span>${esc(ct.ui_title || "Reading evidence chains & relations in the UI")}</span><span class="muted">how to read the screen</span></summary>
+        <details class="method-sec" id="m-ui"><summary><span class="m-num">06</span><span>${esc(ct.ui_title || "Reading claims, evidence & relationships in the UI")}</span><span class="muted">how to read the screen</span></summary>
           <div class="method-sec-body"><div class="method-grid">${card(ct.ui_guide_public || ct.ui_guide)}</div></div></details>
         <details class="method-sec" id="m-repro"><summary><span class="m-num">07</span><span>${esc(ct.repro_title || "Reproducibility, releases & pins")}</span><span class="muted">${fmt(c.releases)} releases · ${esc(exp.export_version || "relations export")}</span></summary>
           <div class="method-sec-body">
@@ -869,7 +894,7 @@
       '<div class="sec-head">' +
         '<h2>papers <span class="muted num" id="lib-count">(' + fmt(realPapers.length) + ')</span> <span class="chip">REAL METADATA</span></h2>' +
         '<div class="row">' +
-          '<input type="search" id="lib-q" value="' + esc(params.q || "") + '" placeholder="filter title, author, venue, DOI…" aria-label="Filter papers" >' +
+          '<input type="search" id="lib-q" value="' + esc(params.q || "") + '" placeholder="filter papers by title, author, venue or DOI…" aria-label="Filter papers" >' +
           '<select id="lib-year" aria-label="Filter by year"><option value="">all years</option>' + years.map(y => '<option value="' + y + '">' + y + '</option>').join("") + '</select>' +
           '<select id="lib-scope" aria-label="Filter by catalogue scope"><option value="">scope: all</option><option value="pt">catalogue PT · have (' + fmt((DATA.catalogue || {}).scope_pt_have || realPapers.length) + ')</option><option value="non_pt">non-PT (' + fmt((DATA.catalogue || {}).non_pt || 0) + ')</option></select>' +
           '<select id="lib-wave" aria-label="Filter by wave provenance"><option value="">all waves (catalogue PT)</option><option value="core">core waves 1-3 (' + fmt(realPapers.filter(p => p.wave_group === "core").length) + ')</option><option value="wave_4a">wave 4a cleaned PT (' + fmt(realPapers.filter(p => p.wave_group === "wave_4a").length) + ')</option><option value="later_wave">later released waves (' + fmt(realPapers.filter(p => p.wave_group === "later_wave").length) + ')</option></select>' +
@@ -1100,7 +1125,7 @@
           '</div>' +
           '<div class="paper-row-counts"><code>' + esc(p.pid) + '</code></div>' +
         '</div>'
-      ).join("") : '<div class="card muted">No matching papers.</div>';
+      ).join("") : '<div class="card muted">No matching papers. Try a shorter search, clear the year, scope or wave filter, or switch scope to all.</div>';
       $$("[data-open-paper]", $("#lib-list")).forEach(el => {
         const open = () => openPaperDrawer(el.dataset.openPaper);
         el.onclick = open;
@@ -1139,8 +1164,8 @@
       '</div>' +
       '<div class="drawer-body">' +
         (isReal ? '<p class="muted" style="margin:0 0 12px">Public bibliographic metadata only. No verbatim quotes, claim text, captions, figure crops, or PDFs are exported. Expand below to inspect illustrative <strong>SYNTHETIC / DEMO</strong> claim cards.</p>' +
-          '<details class="card"><summary>illustrative synthetic claim layout (' + claims.length + ')</summary><div style="margin-top:10px">' + claims.map(claimCard).join("") + '</div></details>'
-          : '<h3>synthetic demo claims (' + claims.length + ')</h3>' + claims.map(claimCard).join("")) +
+          '<details class="card"><summary>illustrative synthetic claim cards (' + claims.length + ')</summary><div style="margin-top:10px">' + claims.map(claimCard).join("") + '</div></details>'
+          : '<h3>synthetic demo claims for this paper (' + claims.length + ')</h3>' + claims.map(claimCard).join("")) +
       '</div>' +
     '</div>';
     $("#close-drawer").onclick = closeDrawer;
