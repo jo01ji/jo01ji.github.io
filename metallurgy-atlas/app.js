@@ -1,6 +1,7 @@
-/* Metallurgy Atlas public demo SPA — offline, zero network calls, 2-tab Solvus design language.
-   Tab 1: search (claims + figures + grounded ask, synthetic demo records).
-   Tab 2: library / map (monochrome knowledge map + real public bibliographic metadata + overview). */
+/* Metallurgy Atlas public demo SPA — offline, zero network calls, 3-tab Solvus design language.
+   Tab 1: search (claims + figures + relations + grounded ask, synthetic demo records).
+   Tab 2: library / map (monochrome knowledge map + real public bibliographic metadata + overview).
+   Tab 3: how it works (open method page; shared data-driven content). */
 (function () {
   "use strict";
 
@@ -51,6 +52,53 @@
     return { route: segs[0] || "search", sub: segs.slice(1).join("/"), params };
   }
   function go(h) { location.hash = h; }
+
+  /* Dialog focus management (F5): save trigger, focus inside, trap Tab, inert background, restore on close */
+  let dialogReturnFocus = null;
+  function dialogBackground() { return [$("#app"), $("header.top"), $("footer.foot")].filter(Boolean); }
+  function focusFirst(root) {
+    const sel = 'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+    const list = $$(sel, root).filter(el => el.offsetParent !== null);
+    const target = list[0] || root;
+    if (target === root) root.setAttribute("tabindex", "-1");
+    try { target.focus(); } catch (e) {}
+  }
+  function openDialog(root) {
+    if (root.classList.contains("hidden")) dialogReturnFocus = document.activeElement;
+    root.classList.remove("hidden");
+    dialogBackground().forEach(el => { el.inert = true; el.setAttribute("aria-hidden", "true"); });
+    requestAnimationFrame(() => focusFirst(root));
+  }
+  function focusDialog(root) { requestAnimationFrame(() => focusFirst(root)); }
+  function closeDialog(root) {
+    root.classList.add("hidden");
+    root.innerHTML = "";
+    const d = $("#drawer"), m = $("#modal");
+    if ((!d || d.classList.contains("hidden")) && (!m || m.classList.contains("hidden"))) {
+      dialogBackground().forEach(el => { el.inert = false; el.removeAttribute("aria-hidden"); });
+      const r = dialogReturnFocus;
+      dialogReturnFocus = null;
+      if (r && typeof r.focus === "function") { try { r.focus(); } catch (e) {} }
+    }
+  }
+  function activeDialog() {
+    const m = $("#modal"), d = $("#drawer");
+    if (m && !m.classList.contains("hidden")) return m;
+    if (d && !d.classList.contains("hidden")) return d;
+    return null;
+  }
+  function trapTab(e, root) {
+    if (e.key !== "Tab") return;
+    const list = $$('button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])', root)
+      .filter(el => el.offsetParent !== null);
+    if (!list.length) { e.preventDefault(); root.focus(); return; }
+    const first = list[0], last = list[list.length - 1];
+    if (e.shiftKey && (document.activeElement === first || !root.contains(document.activeElement))) {
+      e.preventDefault(); last.focus();
+    } else if (!e.shiftKey && (document.activeElement === last || !root.contains(document.activeElement))) {
+      e.preventDefault(); first.focus();
+    }
+  }
 
   const STOP = new Set(["a", "an", "the", "of", "in", "on", "for", "to", "and", "or", "is", "are", "was", "were", "be", "by", "with", "at", "as", "from", "that", "this", "what", "which", "who", "how", "when", "where", "why", "does", "do", "did", "can", "about", "there", "any", "all", "some", "corpus", "paper", "papers", "say", "says"]);
   function tokens(s) {
@@ -185,20 +233,26 @@
     if (ev.elements && ev.elements.length) bits.push("elements: " + ev.elements.join(", "));
     if (ev.basis) bits.push("basis: " + ev.basis);
     if (ev.rule_reason) bits.push(ev.rule_reason);
-    return '<article class="rec-card">' +
+    const prov = [r.rule || (r.kind + ":" + r.relation), r.rule_version || "synthetic-demo-rule-v1",
+                  "store " + (r.store || "synthetic-demo"), "pin " + (r.pin || "synthetic-demo-pin")].join(" · ");
+    return '<article class="rec-card compact">' +
       '<div class="row">' +
         '<span class="chip strong">' + esc(r.kind) + ':' + esc(r.relation) + '</span>' +
         (r.scope === "cross_release" ? '<span class="chip">cross-release</span>' : '') +
         (badge ? '<span class="' + badgeCls + '">' + esc(badge) + '</span>' : '') +
+        (bits.length ? '<span class="muted" style="font-size:12px">' + esc(bits.join(" · ")) + '</span>' : '') +
         '<span class="chip dashed">SYNTHETIC / DEMO</span>' +
         '<span class="spacer"></span><code>' + esc(r.id) + '</code>' +
       '</div>' +
-      '<div class="rec-text" style="font-size:12.5px">' +
-        '<span class="chip">' + esc(r.a_kind) + '</span> <code>' + esc(r.a) + '</code>' +
-        '<span class="muted" style="margin:0 4px">→</span>' +
-        '<span class="chip">' + esc(r.b_kind) + '</span> <code>' + esc(r.b) + '</code>' +
+      '<div class="rec-text cc-row-main">' +
+        '<span class="cc-side"><span class="chip">' + esc(r.a_kind) + '</span> <code>' + esc(r.a) + '</code></span>' +
+        '<span class="muted">→</span>' +
+        '<span class="cc-side"><span class="chip">' + esc(r.b_kind) + '</span> <code>' + esc(r.b) + '</code></span>' +
       '</div>' +
-      '<div class="rec-meta">' + (bits.length ? bits.map(b => '<span>' + esc(b) + '</span>').join("") : '<span class="muted">quote-free metadata only</span>') + '</div>' +
+      '<details class="prov-line"><summary>provenance · ' + esc(prov) + '</summary>' +
+        '<div class="prov-body"><div><span class="muted">rule</span> <code>' + esc(r.rule || (r.kind + ":" + r.relation)) + '</code> · <span class="muted">rule_version</span> <code>' + esc(r.rule_version || "synthetic-demo-rule-v1") + '</code></div>' +
+        '<div><span class="muted">store</span> <code>' + esc(r.store || "synthetic-demo") + '</code> · <span class="muted">pin</span> <code>' + esc(r.pin || "synthetic-demo-pin") + '</code></div></div>' +
+      '</details>' +
     '</article>';
   }
 
@@ -265,7 +319,7 @@
   }
 
   function figureCard(f) {
-    return '<article class="fig-card" data-open-fig="' + esc(f.id) + '" tabindex="0">' +
+    return '<article class="fig-card" role="button" data-open-fig="' + esc(f.id) + '" tabindex="0">' +
       '<div class="fig-thumb">' + placeholderSvg(f) + '</div>' +
       '<div class="fig-body">' +
         '<div class="row"><span style="font-weight:500">' + esc(f.id) + '</span><span class="chip">' + esc(f.figure_type) + '</span></div>' +
@@ -303,7 +357,9 @@
     $$("[data-open-fig]", root).forEach(b => {
       const open = () => openFigureModal(b.dataset.openFig);
       b.addEventListener("click", open);
-      b.addEventListener("keydown", e => { if (e.key === "Enter") open(); });
+      if (b.tagName !== "BUTTON") b.addEventListener("keydown", e => {
+        if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); }
+      });
     });
   }
 
@@ -555,11 +611,12 @@
     ].filter(x => x[1]).map(([k, v]) => `<tr><td>${esc(k)}</td><td><code class="hash">${esc(v)}</code></td></tr>`).join("");
     const extraExport = exp.pin_checks || exp.stores_pinned
       ? `<div class="row" style="gap:6px;margin-top:6px">
-          <span class="chip">${fmt(exp.pin_checks || 0)} pin checks</span>
-          <span class="chip">${fmt(exp.stores_pinned || 0)} pinned stores</span>
+          <span class="chip">${fmt(exp.pin_checks_passed != null ? exp.pin_checks_passed : (exp.pin_checks || 0))}/${fmt(exp.pin_checks || 0)} pin checks passed</span>
+          <span class="chip strong">${fmt(exp.pins_verified != null ? exp.pins_verified : (exp.stores_pinned || 0))}/${fmt(exp.pins_total != null ? exp.pins_total : (exp.stores_pinned || 0))} pins verified</span>
+          <span class="chip ${exp.pin_stale_releases ? "warn" : "strong"}">${fmt(exp.pin_stale_releases || 0)} stale</span>
           <span class="chip ${exp.manifest_counts_verified ? "strong" : "warn"}">manifest counts ${exp.manifest_counts_verified ? "verified" : "unverified"}</span>
           ${ver.smoke_gate ? `<span class="chip">${esc(ver.smoke_gate.label || "smoke gate")}</span>` : ""}
-        </div>` : "";
+        </div>${exp.pin_status_note ? `<div class="method-callout"><strong>Pin verification.</strong> ${esc(exp.pin_status_note)}</div>` : ""}` : "";
     const openness = (ct.openness || []).map(x => `<li>${T(x)}</li>`).join("");
     const scopeNotice = ct.scope_notice ? `<div class="scope-notice"><span class="chip strong">catalogue scope</span> <span>${T(ct.scope_notice)}</span></div>` : "";
 
@@ -604,7 +661,7 @@
         <details class="method-sec" id="m-limits"><summary><span class="m-num">05</span><span>${esc(ct.limits_title || "What we do not claim")}</span><span class="muted">honest limits</span></summary>
           <div class="method-sec-body"><p class="muted">${esc(ct.limits_intro || "")}</p><div class="method-grid">${card(ct.limits)}</div></div></details>
         <details class="method-sec" id="m-ui"><summary><span class="m-num">06</span><span>${esc(ct.ui_title || "Reading evidence chains & relations in the UI")}</span><span class="muted">how to read the screen</span></summary>
-          <div class="method-sec-body"><div class="method-grid">${card(ct.ui_guide)}</div></div></details>
+          <div class="method-sec-body"><div class="method-grid">${card(ct.ui_guide_public || ct.ui_guide)}</div></div></details>
         <details class="method-sec" id="m-repro"><summary><span class="m-num">07</span><span>${esc(ct.repro_title || "Reproducibility, releases & pins")}</span><span class="muted">${fmt(c.releases)} releases · ${esc(exp.export_version || "relations export")}</span></summary>
           <div class="method-sec-body">
             <p class="muted">${T(ct.repro_intro || "")}</p>
@@ -953,7 +1010,7 @@
           const cw = DATA.facets.relation_cross_wave || [];
           const relBar = cw.length ? '<div class="muted" style="font-size:11.5px;margin-top:6px">relation layer overview (real aggregates; individual relation rows are not exported publicly):</div>' +
             '<div class="row" style="gap:4px;margin-top:3px">' + cw.slice(0, 6).map(x => '<span class="chip">' + esc(x.a) + ' ↔ ' + esc(x.b) + ' · ' + fmt(x.total) + '</span>').join("") + '</div>' : "";
-          side.innerHTML = '<div class="muted">Click any paper node to inspect its bibliography and connected papers. The map shows public bibliographic links only; the separate relation layer is summarised above/right and in corpus breakdown.</div>' +
+          side.innerHTML = '<div class="muted">Click any paper node to inspect its bibliography and connected papers. Keyboard/touch: use the paper list below to open any paper. The map shows public bibliographic links only; the separate relation layer is summarised above/right and in corpus breakdown.</div>' +
             '<div class="row" style="gap:5px"><span class="chip">' + (src === "demo" ? "SYNTHETIC / DEMO" : "REAL METADATA") + '</span><span class="chip">' + nodes.length + ' nodes</span>' +
             '<span class="chip">' + fmt((DATA.overview || {}).relations_default_visible || 0) + ' default-visible relations</span></div>' + relBar;
         } else {
@@ -1023,7 +1080,7 @@
       $("#lib-count").textContent = "(" + fmt(rows.length) + ")";
       const slice = rows.slice(0, shown);
       $("#lib-list").innerHTML = slice.length ? slice.map(p =>
-        '<div class="paper-row" data-open-paper="' + esc(p.pid) + '" tabindex="0">' +
+        '<div class="paper-row" role="button" data-open-paper="' + esc(p.pid) + '" tabindex="0">' +
           '<div class="paper-row-main">' +
             '<div class="paper-row-title">' + esc(p.title) + '</div>' +
             '<div class="paper-row-sub">' + esc(p.first_author || "–") + ' · ' + esc(p.year || "–") + (p.venue ? " · " + esc(p.venue) : "") + (p.doi ? " · doi " + esc(p.doi) : "") + (p.catalogue_category ? ' · <span class="chip" title="' + esc(p.catalogue_category) + '">' + esc(String(p.catalogue_category).split("/").pop()) + '</span>' : '') + (p.wave_group ? ' · <span class="chip">' + esc(p.wave_group === "wave_4a" ? "wave 4a cleaned PT" : (p.wave_group === "later_wave" ? "later released waves" : "core waves 1-3")) + '</span>' : '') + '</div>' +
@@ -1034,7 +1091,7 @@
       $$("[data-open-paper]", $("#lib-list")).forEach(el => {
         const open = () => openPaperDrawer(el.dataset.openPaper);
         el.onclick = open;
-        el.onkeydown = e => { if (e.key === "Enter") open(); };
+        el.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } };
       });
       $("#lib-more").innerHTML = rows.length > shown ? '<button type="button" class="btn-ghost" id="btn-more-p">show more (' + (rows.length - shown) + ' remaining)</button>' : "";
       if ($("#btn-more-p")) $("#btn-more-p").onclick = () => { shown += 25; draw(); };
@@ -1056,7 +1113,6 @@
     const isReal = Boolean(rp);
     const claims = isReal ? (DATA.demo.claims || []).slice(0, 3) : (DATA.demo.claims || []).filter(c => c.paper === dp.dpid);
     const drawer = $("#drawer");
-    drawer.classList.remove("hidden");
     drawer.onclick = ev => { if (ev.target === drawer) closeDrawer(); };
     drawer.innerHTML = '<div class="drawer-panel">' +
       '<div class="drawer-head">' +
@@ -1076,15 +1132,15 @@
     '</div>';
     $("#close-drawer").onclick = closeDrawer;
     wireCards(drawer);
+    openDialog(drawer);
   }
-  function closeDrawer() { $("#drawer").classList.add("hidden"); $("#drawer").innerHTML = ""; }
+  function closeDrawer() { closeDialog($("#drawer")); }
 
   /* On-demand Figure Modal */
   function openFigureModal(id) {
     const f = (DATA.demo.figures || []).find(x => x.id === id);
     if (!f) return;
     const m = $("#modal");
-    m.classList.remove("hidden");
     m.onclick = ev => { if (ev.target === m) closeModal(); };
     m.innerHTML = '<div class="modal-box">' +
       '<div class="row between" style="margin-bottom:8px"><h2 style="margin:0">' + esc(f.id) + ' · ' + esc(f.figure_type) + '</h2><button type="button" class="link" id="close-modal">close ✕</button></div>' +
@@ -1093,13 +1149,13 @@
       '<div class="row" style="gap:5px"><span class="chip dashed">SYNTHETIC / DEMO</span>' + (f.tags || []).map(t => '<span class="chip">' + esc(t) + '</span>').join("") + '</div>' +
     '</div>';
     $("#close-modal").onclick = closeModal;
+    openDialog(m);
   }
 
   /* On-demand PDF Drop Simulation Modal */
   function openUploadModal() {
     const cfg = DATA.demo.upload_simulation || {};
     const m = $("#modal");
-    m.classList.remove("hidden");
     m.onclick = ev => { if (ev.target === m) closeModal(); };
     m.innerHTML = '<div class="modal-box">' +
       '<div class="row between" style="margin-bottom:8px"><h2 style="margin:0">drop a pdf <span class="chip dashed">PUBLIC DEMO SIMULATION</span></h2><button type="button" class="link" id="close-modal">close ✕</button></div>' +
@@ -1113,6 +1169,7 @@
       '<div id="up-out" style="margin-top:10px"></div>' +
     '</div>';
     $("#close-modal").onclick = closeModal;
+    openDialog(m);
     const dz = $("#dz"), inp = $("#pdf-in"), out = $("#up-out");
     function sim(name, bytes) {
       const stages = DATA.demo.stages || [];
@@ -1140,7 +1197,7 @@
     dz.ondrop = e => { e.preventDefault(); dz.classList.remove("dragover"); if (e.dataTransfer && e.dataTransfer.files[0]) check(e.dataTransfer.files[0]); };
     $("#sim-btn").onclick = () => sim("synthetic_demo_paper.pdf", 428192);
   }
-  function closeModal() { $("#modal").classList.add("hidden"); $("#modal").innerHTML = ""; }
+  function closeModal() { closeDialog($("#modal")); }
 
   /* Router (3 primary tabs: search, library, method; legacy hashes supported) */
   function route() {
@@ -1172,7 +1229,12 @@
 
   $("#rel-count").textContent = fmt((DATA.overview || {}).papers) + " papers · " + fmt((DATA.overview || {}).claims) + " claims · " + fmt((DATA.overview || {}).relations_default_visible || (DATA.overview || {}).relations) + " relations";
   $("#btn-upload").addEventListener("click", openUploadModal);
-  window.addEventListener("keydown", e => { if (e.key === "Escape") { closeModal(); closeDrawer(); } });
+  window.addEventListener("keydown", e => {
+    const dlg = activeDialog();
+    if (!dlg) return;
+    if (e.key === "Escape") { if (dlg.id === "modal") closeModal(); else closeDrawer(); }
+    else if (e.key === "Tab") trapTab(e, dlg);
+  });
   window.addEventListener("hashchange", route);
   route();
 })();
