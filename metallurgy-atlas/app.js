@@ -453,20 +453,31 @@
           '<span class="chip strong">REAL AGGREGATES</span>' +
           '<span><b>' + fmt(ov.papers) + '</b> papers</span>' +
           '<span><b>' + fmt(ov.claims) + '</b> claims</span>' +
-          '<span><b>' + fmt(ov.figures) + '</b> figures</span>' +
-          '<span><b>' + fmt(ov.relations) + '</b> relations</span>' +
+          '<span><b>' + fmt(ov.figures) + '</b> figures' + (ov.figure_text_with_text ? ' (' + fmt(ov.figure_text_with_text) + ' text)' : '') + '</span>' +
+          '<span><b>' + fmt(ov.catchall) + '</b> p9</span>' +
           '<span><b>' + fmt(ov.releases) + '</b> releases</span>' +
         '</div>' +
         '<button type="button" class="link" id="toggle-ov">corpus breakdown ▾</button>' +
       '</div>' +
       '<div id="ov-details" class="overview-details hidden">' +
+        '<div class="row" style="gap:14px;margin-bottom:10px;font-size:12px;color:var(--ink-2)">' +
+          '<span><b>' + fmt(ov.cases) + '</b> cases</span>' +
+          '<span><b>' + fmt(ov.measurements) + '</b> measurements</span>' +
+          '<span><b>' + fmt(ov.parameters) + '</b> parameters</span>' +
+          '<span><b>' + fmt(ov.equations) + '</b> equations</span>' +
+          '<span><b>' + fmt(ov.evidence) + '</b> evidence</span>' +
+          '<span><b>' + fmt(ov.computations) + '</b> computations</span>' +
+          '<span><b>' + fmt(ov.materials) + '</b> materials</span>' +
+          '<span><b>' + fmt(ov.processings) + '</b> processings</span>' +
+          (ov.catchall_uncovered ? '<span><b>' + fmt(ov.catchall_uncovered) + '</b> p9 uncovered</span>' : '') +
+        '</div>' +
         '<div class="bars-grid">' +
           '<div><h3>claim types (real)</h3>' + renderBars(DATA.facets.claim_type, 8) + '</div>' +
           '<div><h3>figure types (real)</h3>' + renderBars(DATA.facets.figure_type, 8) + '</div>' +
         '</div>' +
         '<div style="margin-top:12px;padding-top:8px;border-top:1px solid var(--line)" class="row">' +
           '<span class="muted">releases:</span>' +
-          (DATA.releases || []).map(r => '<span class="chip">' + esc(r.role) + ' · ' + fmt(r.papers) + ' papers · ' + fmt(r.claims) + ' claims</span>').join("") +
+          (DATA.releases || []).map((r, i) => '<span class="chip">wave ' + (i + 1) + ' · ' + fmt(r.papers) + ' papers · ' + fmt(r.claims) + ' claims' + (r.figures ? ' · ' + fmt(r.figures) + ' figs' : '') + '</span>').join("") +
         '</div>' +
       '</div>' +
       '<section class="rwin" id="map-win">' +
