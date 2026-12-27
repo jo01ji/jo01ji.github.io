@@ -148,6 +148,60 @@
     return out;
   }
 
+  /* Synthetic demo relations: default-safe filtering mirrors the local Atlas UI.
+     Deterministic/high-precision rows show by default; needs_judge_review, judge-uncertain/rejected,
+     and unjudged lower-precision heuristics (alias_designation, same_route, replication,
+     method_developed_from) are hidden until the matching toggle is enabled. */
+  const GATED_RELATIONS = ["alias_designation", "same_route", "replication", "method_developed_from"];
+  function relationDefaultVisible(r) {
+    const jd = String(r.judge_decision || "").toLowerCase();
+    if (jd === "accept") return true;
+    if (jd === "reject" || jd === "uncertain") return false;
+    if (r.needs_judge_review) return false;
+    return GATED_RELATIONS.indexOf(r.relation) < 0;
+  }
+  function filterDemoRelations(q, params) {
+    const toks = tokens(q);
+    const incReview = params.include_review === "1";
+    const incRejected = params.include_rejected === "1";
+    const rows = (DATA.demo.relations || []).filter(r => {
+      if (params.scope && r.scope !== params.scope) return false;
+      if (params.kind && r.kind !== params.kind) return false;
+      if (params.relation && r.relation !== params.relation) return false;
+      const jd = String(r.judge_decision || "").toLowerCase();
+      if (jd === "reject") { if (!incRejected) return false; }
+      else if (!relationDefaultVisible(r)) { if (!incReview) return false; }
+      if (!toks.length) return true;
+      const hay = [r.kind, r.relation, r.scope, r.a, r.b, r.review_badge || "", JSON.stringify(r.evidence || {})].join(" ");
+      return matchScore(toks, hay).cov > 0;
+    });
+    return rows;
+  }
+  function relationCard(r) {
+    const badge = r.review_badge || "";
+    const badgeCls = badge === "judge: accept" ? "chip strong" : (badge.indexOf("review") >= 0 || badge.indexOf("reject") >= 0 || badge.indexOf("uncertain") >= 0) ? "chip dashed" : "chip";
+    const ev = r.evidence || {};
+    const bits = [];
+    if (ev.elements && ev.elements.length) bits.push("elements: " + ev.elements.join(", "));
+    if (ev.basis) bits.push("basis: " + ev.basis);
+    if (ev.rule_reason) bits.push(ev.rule_reason);
+    return '<article class="rec-card">' +
+      '<div class="row">' +
+        '<span class="chip strong">' + esc(r.kind) + ':' + esc(r.relation) + '</span>' +
+        (r.scope === "cross_release" ? '<span class="chip">cross-release</span>' : '') +
+        (badge ? '<span class="' + badgeCls + '">' + esc(badge) + '</span>' : '') +
+        '<span class="chip dashed">SYNTHETIC / DEMO</span>' +
+        '<span class="spacer"></span><code>' + esc(r.id) + '</code>' +
+      '</div>' +
+      '<div class="rec-text" style="font-size:12.5px">' +
+        '<span class="chip">' + esc(r.a_kind) + '</span> <code>' + esc(r.a) + '</code>' +
+        '<span class="muted" style="margin:0 4px">→</span>' +
+        '<span class="chip">' + esc(r.b_kind) + '</span> <code>' + esc(r.b) + '</code>' +
+      '</div>' +
+      '<div class="rec-meta">' + (bits.length ? bits.map(b => '<span>' + esc(b) + '</span>').join("") : '<span class="muted">quote-free metadata only</span>') + '</div>' +
+    '</article>';
+  }
+
   function runDemoAsk(question) {
     const toks = tokens(question);
     const notFound = (DATA.meta && DATA.meta.labels && DATA.meta.labels.not_found) || "Not found in the demo corpus.";
@@ -255,15 +309,20 @@
 
   /* ---------------------------------------------------------------- TAB 1: SEARCH */
   function viewSearch(params) {
-    const mode = ["all", "claims", "figures", "ask"].indexOf(params.mode) >= 0 ? params.mode : "all";
+    const mode = ["all", "claims", "figures", "relations", "ask"].indexOf(params.mode) >= 0 ? params.mode : "all";
     const q = params.q || "";
     const incP9 = params.p9 === "1";
     const incCov = params.include_covered === "1";
+    const incReview = params.include_review === "1";
+    const incRejected = params.include_rejected === "1";
 
     const cTypes = Array.from(new Set((DATA.demo.claims || []).map(c => c.claim_type))).sort();
     const morphs = Array.from(new Set((DATA.demo.claims || []).map(c => c.morphology))).sort();
     const fTypes = Array.from(new Set((DATA.demo.figures || []).map(f => f.figure_type))).sort();
     const fTags = Array.from(new Set((DATA.demo.figures || []).flatMap(f => f.tags || []))).sort();
+    const rScopes = Array.from(new Set((DATA.demo.relations || []).map(r => r.scope))).sort();
+    const rKinds = Array.from(new Set((DATA.demo.relations || []).map(r => r.kind))).sort();
+    const rRels = Array.from(new Set((DATA.demo.relations || []).map(r => r.relation))).sort();
 
     let filters = "";
     if (mode === "claims") {
@@ -278,16 +337,24 @@
         '<select id="f-ft" aria-label="Figure type"><option value="">figure type: any</option>' + fTypes.map(t => '<option value="' + esc(t) + '"' + (params.type === t ? " selected" : "") + '>' + esc(t) + '</option>').join("") + '</select>' +
         '<select id="f-ftag" aria-label="Figure tag"><option value="">tag: any</option>' + fTags.map(t => '<option value="' + esc(t) + '"' + (params.tag === t ? " selected" : "") + '>' + esc(t) + '</option>').join("") + '</select>' +
       '</div>';
+    } else if (mode === "relations") {
+      filters = '<div class="filter-strip">' +
+        '<select id="f-rscope" aria-label="Relation scope"><option value="">scope: any</option>' + rScopes.map(t => '<option value="' + esc(t) + '"' + (params.scope === t ? " selected" : "") + '>' + esc(t) + '</option>').join("") + '</select>' +
+        '<select id="f-rkind" aria-label="Relation kind"><option value="">kind: any</option>' + rKinds.map(t => '<option value="' + esc(t) + '"' + (params.kind === t ? " selected" : "") + '>' + esc(t) + '</option>').join("") + '</select>' +
+        '<select id="f-rrel" aria-label="Relation type"><option value="">relation: any</option>' + rRels.map(t => '<option value="' + esc(t) + '"' + (params.relation === t ? " selected" : "") + '>' + esc(t) + '</option>').join("") + '</select>' +
+        '<label class="filter-check"><input type="checkbox" id="f-rrev"' + (incReview ? " checked" : "") + '><span>include flagged / uncertain</span></label>' +
+        '<label class="filter-check"><input type="checkbox" id="f-rrej"' + (incRejected ? " checked" : "") + '><span>include rejected</span></label>' +
+      '</div>';
     }
 
     app.innerHTML = '<div class="search-shell view-enter">' +
       '<form id="search-form" class="search-box">' +
-        '<input type="search" id="sq" value="' + esc(q) + '" placeholder="search demo claims, figures (e.g. ferrite micrograph), or ask a question…" aria-label="Search or ask">' +
+        '<input type="search" id="sq" value="' + esc(q) + '" placeholder="search demo claims, figures, relations (e.g. same_alloy), or ask a question…" aria-label="Search or ask">' +
         '<button type="submit" class="go">' + (mode === "ask" ? "ask" : "search") + '</button>' +
       '</form>' +
       '<div class="search-bar-sub">' +
         '<div class="arms" role="tablist" aria-label="Search scope">' +
-          ["all", "claims", "figures", "ask"].map(k => '<button type="button" class="arm' + (mode === k ? " on" : "") + '" data-scope="' + k + '" role="tab" aria-selected="' + (mode === k) + '">' + k + '</button>').join("") +
+          ["all", "claims", "figures", "relations", "ask"].map(k => '<button type="button" class="arm' + (mode === k ? " on" : "") + '" data-scope="' + k + '" role="tab" aria-selected="' + (mode === k) + '">' + k + '</button>').join("") +
         '</div>' +
         '<span class="chip dashed">SYNTHETIC / DEMO records · offline</span>' +
       '</div>' +
@@ -305,18 +372,24 @@
       } else if (nextMode === "figures") {
         if ($("#f-ft")) p.type = $("#f-ft").value;
         if ($("#f-ftag")) p.tag = $("#f-ftag").value;
+      } else if (nextMode === "relations") {
+        if ($("#f-rscope")) p.scope = $("#f-rscope").value;
+        if ($("#f-rkind")) p.kind = $("#f-rkind").value;
+        if ($("#f-rrel")) p.relation = $("#f-rrel").value;
+        if ($("#f-rrev") && $("#f-rrev").checked) p.include_review = "1";
+        if ($("#f-rrej") && $("#f-rrej").checked) p.include_rejected = "1";
       }
       go("#/search" + qs(p));
     }
 
     $("#search-form").addEventListener("submit", e => { e.preventDefault(); submitWith(mode); });
     $$(".arm[data-scope]").forEach(b => b.addEventListener("click", () => submitWith(b.dataset.scope)));
-    ["#f-ct", "#f-m", "#f-p9", "#f-cov", "#f-ft", "#f-ftag"].forEach(s => {
+    ["#f-ct", "#f-m", "#f-p9", "#f-cov", "#f-ft", "#f-ftag", "#f-rscope", "#f-rkind", "#f-rrel", "#f-rrev", "#f-rrej"].forEach(s => {
       const el = $(s); if (el) el.addEventListener("change", () => submitWith(mode));
     });
 
     const out = $("#search-results");
-    const hasFilter = Boolean(q || params.claim_type || params.morphology || params.type || params.tag || incP9);
+    const hasFilter = Boolean(mode === "relations" || q || params.claim_type || params.morphology || params.type || params.tag || incP9);
     if (!hasFilter) {
       out.innerHTML = '<section class="empty-guide">' +
         '<h1>search the metallurgy atlas</h1>' +
@@ -324,11 +397,24 @@
         '<div class="prompt-list">' +
           '<button type="button" class="prompt-btn" data-q="sympathetic nucleation" data-m="all">sympathetic nucleation</button>' +
           '<button type="button" class="prompt-btn" data-q="optical micrograph ferrite" data-m="figures">optical micrograph ferrite</button>' +
+          '<button type="button" class="prompt-btn" data-q="" data-m="relations" data-rel="same_alloy">same_alloy relations (default-safe demo)</button>' +
           '<button type="button" class="prompt-btn" data-q="Are there negative results about bainite?" data-m="ask">Are there negative results about bainite?</button>' +
           '<button type="button" class="prompt-btn" data-q="What is the boiling point of mercury?" data-m="ask">off-topic guard test (mercury)</button>' +
         '</div>' +
       '</section>';
-      $$(".prompt-btn", out).forEach(b => b.addEventListener("click", () => go("#/search" + qs({ mode: b.dataset.m, q: b.dataset.q }))));
+      $$(".prompt-btn", out).forEach(b => b.addEventListener("click", () => go("#/search" + qs({ mode: b.dataset.m, q: b.dataset.q, relation: b.dataset.rel || "" }))));
+      return;
+    }
+
+    if (mode === "relations") {
+      const allRel = DATA.demo.relations || [];
+      const rows = filterDemoRelations(q, params);
+      const defaultRows = allRel.filter(relationDefaultVisible).filter(r => !params.scope || r.scope === params.scope);
+      const hidden = Math.max(0, allRel.filter(r => (!params.scope || r.scope === params.scope) && (!params.kind || r.kind === params.kind) && (!params.relation || r.relation === params.relation)).length - rows.length);
+      out.innerHTML = '<div class="row" style="margin-bottom:8px"><span class="num"><strong>' + rows.length + '</strong> synthetic demo relations</span>' +
+        (hidden ? '<span class="chip dashed">' + hidden + ' flagged / uncertain / rejected hidden by default</span>' : '<span class="chip">quote-free metadata</span>') +
+        '<span class="spacer"></span><span class="muted" style="font-size:12px">REAL aggregate relation counts live in library / map</span></div>' +
+        (rows.length ? rows.map(relationCard).join("") : '<div class="card muted">No matching demo relations under current filter.</div>');
       return;
     }
 
@@ -374,9 +460,14 @@
     html += '<div class="sec-head"><h2>figures <span class="muted num">(' + fHits.length + ')</span></h2>' +
       (fHits.length > 4 ? '<button type="button" class="link" id="more-figs">all ' + fHits.length + ' figures →</button>' : "") + '</div>' +
       (fHits.length ? '<div class="fig-grid">' + fHits.slice(0, 4).map(x => figureCard(x.row)).join("") + '</div>' : '<p class="muted">No matching demo figures.</p>');
+    const rHits = filterDemoRelations(q, {});
+    html += '<div class="sec-head"><h2>relations <span class="muted num">(' + rHits.length + ')</span></h2>' +
+      '<button type="button" class="link" id="more-rels">all relations →</button></div>' +
+      (rHits.length ? rHits.slice(0, 3).map(relationCard).join("") : '<p class="muted">No matching demo relations.</p>');
     out.innerHTML = html;
     if ($("#more-claims")) $("#more-claims").onclick = () => go("#/search" + qs({ mode: "claims", q }));
     if ($("#more-figs")) $("#more-figs").onclick = () => go("#/search" + qs({ mode: "figures", q }));
+    if ($("#more-rels")) $("#more-rels").onclick = () => go("#/search" + qs({ mode: "relations", q }));
     wireCards(out);
   }
 
@@ -454,6 +545,7 @@
           '<span><b>' + fmt(ov.papers) + '</b> papers</span>' +
           '<span><b>' + fmt(ov.claims) + '</b> claims</span>' +
           '<span><b>' + fmt(ov.figures) + '</b> figures' + (ov.figure_text_with_text ? ' (' + fmt(ov.figure_text_with_text) + ' text)' : '') + '</span>' +
+          '<span title="' + fmt(ov.relations_total) + ' total · ' + fmt(ov.relations_hidden_review) + ' flagged/rejected hidden · ' + fmt(ov.relations_methods) + ' methods"><b>' + fmt(ov.relations_default_visible || ov.relations) + '</b> relations</span>' +
           '<span><b>' + fmt(ov.catchall) + '</b> p9</span>' +
           '<span><b>' + fmt(ov.releases) + '</b> releases</span>' +
         '</div>' +
@@ -469,12 +561,27 @@
           '<span><b>' + fmt(ov.computations) + '</b> computations</span>' +
           '<span><b>' + fmt(ov.materials) + '</b> materials</span>' +
           '<span><b>' + fmt(ov.processings) + '</b> processings</span>' +
+          (ov.relations_methods ? '<span><b>' + fmt(ov.relations_methods) + '</b> methods</span>' : '') +
+          (ov.relations_judged ? '<span><b>' + fmt(ov.relations_judged) + '</b> judged (' + fmt(ov.relations_accept) + ' accept / ' + fmt(ov.relations_reject) + ' reject / ' + fmt(ov.relations_uncertain) + ' uncertain)</span>' : '') +
           (ov.catchall_uncovered ? '<span><b>' + fmt(ov.catchall_uncovered) + '</b> p9 uncovered</span>' : '') +
         '</div>' +
         '<div class="bars-grid">' +
           '<div><h3>claim types (real)</h3>' + renderBars(DATA.facets.claim_type, 8) + '</div>' +
           '<div><h3>figure types (real)</h3>' + renderBars(DATA.facets.figure_type, 8) + '</div>' +
+          ((DATA.facets.relation_kind_relation || []).length ? '<div><h3>relations by kind (real, default-visible)</h3>' + renderBars((DATA.facets.relation_kind_relation || []).filter(x => (x.count || 0) > 0).map(x => ({ value: x.kind + ":" + x.relation + (x.scope === "cross_release" ? " (cross)" : ""), count: x.count })), 8) + '</div>' : '') +
         '</div>' +
+        ((DATA.facets.relation_cross_wave || []).length ? '<div style="margin-top:10px;padding-top:8px;border-top:1px solid var(--line)" class="row">' +
+          '<span class="muted">cross-release relation overview (real, default-visible):</span>' +
+          (DATA.facets.relation_cross_wave || []).map(x => {
+            const br = x.by_relation || {};
+            const bits = [];
+            if (br.same_work) bits.push(fmt(br.same_work) + " work");
+            if (br.same_claim) bits.push(fmt(br.same_claim) + " claim");
+            if (br.same_alloy) bits.push(fmt(br.same_alloy) + " alloy");
+            if (br.earlier_than) bits.push(fmt(br.earlier_than) + " earlier");
+            return '<span class="chip">' + esc(x.a) + ' ↔ ' + esc(x.b) + ': ' + esc(bits.slice(0, 3).join(", ")) + '</span>';
+          }).join("") +
+        '</div>' : '') +
         '<div style="margin-top:12px;padding-top:8px;border-top:1px solid var(--line)" class="row">' +
           '<span class="muted">releases:</span>' +
           (DATA.releases || []).map((r, i) => '<span class="chip">wave ' + (i + 1) + ' · ' + fmt(r.papers) + ' papers · ' + fmt(r.claims) + ' claims' + (r.figures ? ' · ' + fmt(r.figures) + ' figs' : '') + '</span>').join("") +
@@ -657,8 +764,12 @@
           l.setAttribute("stroke", selId && on ? "var(--ink)" : "var(--line-strong)");
         });
         if (!selId || !byId[selId]) {
-          side.innerHTML = '<div class="muted">Click any paper node to inspect its bibliography and related papers.</div>' +
-            '<div class="row" style="gap:5px"><span class="chip">' + (src === "demo" ? "SYNTHETIC / DEMO" : "REAL METADATA") + '</span><span class="chip">' + nodes.length + ' nodes</span></div>';
+          const cw = DATA.facets.relation_cross_wave || [];
+          const relBar = cw.length ? '<div class="muted" style="font-size:11.5px;margin-top:6px">relation layer overview (real aggregates; individual relation rows are not exported publicly):</div>' +
+            '<div class="row" style="gap:4px;margin-top:3px">' + cw.slice(0, 6).map(x => '<span class="chip">' + esc(x.a) + ' ↔ ' + esc(x.b) + ' · ' + fmt(x.total) + '</span>').join("") + '</div>' : "";
+          side.innerHTML = '<div class="muted">Click any paper node to inspect its bibliography and connected papers. The map shows public bibliographic links only; the separate relation layer is summarised above/right and in corpus breakdown.</div>' +
+            '<div class="row" style="gap:5px"><span class="chip">' + (src === "demo" ? "SYNTHETIC / DEMO" : "REAL METADATA") + '</span><span class="chip">' + nodes.length + ' nodes</span>' +
+            '<span class="chip">' + fmt((DATA.overview || {}).relations_default_visible || 0) + ' default-visible relations</span></div>' + relBar;
         } else {
           const n = byId[selId];
           const nl = (adj[selId] || []).slice(0, 8);
@@ -854,13 +965,14 @@
       if (st.route === "claims") p.mode = "claims";
       else if (st.route === "catchall") { p.mode = "claims"; p.p9 = "1"; }
       else if (st.route === "figures") p.mode = "figures";
+      else if (st.route === "relations") p.mode = "relations";
       else if (st.route === "ask") p.mode = "ask";
       viewSearch(p);
     }
     window.scrollTo(0, 0);
   }
 
-  $("#rel-count").textContent = fmt((DATA.overview || {}).papers) + " papers · " + fmt((DATA.overview || {}).claims) + " claims";
+  $("#rel-count").textContent = fmt((DATA.overview || {}).papers) + " papers · " + fmt((DATA.overview || {}).claims) + " claims · " + fmt((DATA.overview || {}).relations_default_visible || (DATA.overview || {}).relations) + " relations";
   $("#btn-upload").addEventListener("click", openUploadModal);
   window.addEventListener("keydown", e => { if (e.key === "Escape") { closeModal(); closeDrawer(); } });
   window.addEventListener("hashchange", route);
