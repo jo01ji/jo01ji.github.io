@@ -179,7 +179,7 @@
   }
   function relationCard(r) {
     const badge = r.review_badge || "";
-    const badgeCls = badge === "judge: accept" ? "chip strong" : (badge.indexOf("review") >= 0 || badge.indexOf("reject") >= 0 || badge.indexOf("uncertain") >= 0) ? "chip dashed" : "chip";
+    const badgeCls = badge === "judge: accept" ? "chip strong" : (badge.indexOf("review") >= 0 || badge.indexOf("reject") >= 0 || badge.indexOf("uncertain") >= 0) ? "chip warn" : "chip";
     const ev = r.evidence || {};
     const bits = [];
     if (ev.elements && ev.elements.length) bits.push("elements: " + ev.elements.join(", "));
@@ -393,7 +393,7 @@
     if (!hasFilter) {
       out.innerHTML = '<section class="empty-guide">' +
         '<h1>search the metallurgy atlas</h1>' +
-        '<p class="muted" style="margin:4px 0 0">A living atlas of metallurgy — try a keyword, figure description, or question over the synthetic public demo records. Real corpus totals and public paper metadata live in <strong>library / map</strong>.</p>' +
+        '<p class="muted" style="margin:4px 0 0">A living atlas of metallurgy — try a keyword, figure description, or question over the synthetic public demo records. Real corpus totals and public paper metadata live in <strong>library / map</strong>. <button type="button" class="link" id="to-method">how this Atlas is built →</button></p>' +
         '<div class="prompt-list">' +
           '<button type="button" class="prompt-btn" data-q="sympathetic nucleation" data-m="all">sympathetic nucleation</button>' +
           '<button type="button" class="prompt-btn" data-q="optical micrograph ferrite" data-m="figures">optical micrograph ferrite</button>' +
@@ -403,6 +403,7 @@
         '</div>' +
       '</section>';
       $$(".prompt-btn", out).forEach(b => b.addEventListener("click", () => go("#/search" + qs({ mode: b.dataset.m, q: b.dataset.q, relation: b.dataset.rel || "" }))));
+      if ($("#to-method")) $("#to-method").onclick = () => go("#/method");
       return;
     }
 
@@ -471,6 +472,157 @@
     wireCards(out);
   }
 
+  /* ---------------------------------------------------------------- TAB 3: HOW IT WORKS (open method) */
+  function methodValues(m) {
+    const c = (m && m.counts) || {}, v = (m && m.verification) || {}, t = v.tiers || {}, e = (m && m.relations_export) || {};
+    const vals = {};
+    Object.keys(c).forEach(k => { vals[k] = fmt(c[k]); });
+    vals.tier_exact = fmt(t.exact || 0);
+    vals.tier_normalised = fmt(t.normalised || 0);
+    vals.tier_not_found = fmt(t.not_found || 0);
+    vals.pin_checks = fmt(e.pin_checks || 0);
+    vals.relation_export_version = e.export_version || "";
+    vals.rule_version = e.rule_version || "";
+    vals.judge_version = e.judge_version || "";
+    vals.cross_release_version = e.cross_release_version || "";
+    vals.manifest_counts_verified = e.manifest_counts_verified ? "yes" : "no";
+    const rels = (m && m.releases) || [];
+    const grp = r => r.group || ((r.label === "H2 wave 4a" || r.label === "H2 wave 4b") ? "extended_intake" : "core");
+    vals.core_papers = fmt(rels.filter(r => grp(r) === "core").reduce((a, r) => a + (Number(r.papers) || 0), 0));
+    vals.extended_papers = fmt(rels.filter(r => grp(r) === "extended_intake").reduce((a, r) => a + (Number(r.papers) || 0), 0));
+    vals.core_releases = fmt(rels.filter(r => grp(r) === "core").length);
+    vals.extended_releases = fmt(rels.filter(r => grp(r) === "extended_intake").length);
+    return vals;
+  }
+
+  function fillTpl(text, vals) {
+    return String(text == null ? "" : text).replace(/\{\{(\w+)\}\}/g, (_, k) =>
+      (vals[k] !== undefined && vals[k] !== null) ? String(vals[k]) : "");
+  }
+
+  function methodPageHtml(m) {
+    const c = (m && m.counts) || {}, ver = (m && m.verification) || {}, exp = (m && m.relations_export) || {};
+    const rels = (m && m.releases) || [], ct = (m && m.content) || {};
+    const vals = methodValues(m);
+    const T = s => esc(fillTpl(s, vals));
+    const card = (items, cls) => (items || []).map(x => `<article class="method-card ${cls || ""}">
+      <div class="row"><h3>${T(x.title)}</h3>${x.tag ? `<span class="chip">${T(x.tag)}</span>` : ""}</div>
+      <p>${T(x.text)}</p></article>`).join("");
+    const stats = [
+      ["papers", c.papers], ["claims", c.claims], ["cases", c.cases], ["figures", c.figures],
+      ["P9 catch-all", c.catchall], ["default-visible relations", c.relations_default_visible],
+      ["frozen releases", c.releases],
+    ].map(([lbl, n]) => `<span><b>${fmt(n)}</b> ${esc(lbl)}</span>`).join("");
+    const flow = (ct.flow || []).map((f, i) => `<li class="flow-step">
+      <div class="flow-num" aria-hidden="true">${esc(f.step || (i + 1))}</div>
+      <div class="flow-card">
+        <div class="row between"><h3>${esc(f.title)}</h3><span class="chip">${esc(f.badge || "")}</span></div>
+        <p>${T(f.text)}</p>
+      </div></li>`).join("");
+    const lanes = (ct.lanes || []).map(l => `<article class="method-lane lane-${esc(l.key || "")}">
+      <div class="row between"><h3>${esc(l.title)}</h3><span class="chip ${l.key === "deterministic" ? "strong" : (l.key === "llm-judged" ? "warn" : "")}">${esc(l.tag || "")}</span></div>
+      <ul>${(l.items || []).map(x => `<li>${T(x)}</li>`).join("")}</ul></article>`).join("");
+    const releaseRows = rels.map(r => `<tr>
+      <td>${esc(r.label || r.name || "release")}${(r.group || r.label) ? ` <span class="chip">${esc((r.group || ((r.label === "H2 wave 4a" || r.label === "H2 wave 4b") ? "extended_intake" : "core")) === "extended_intake" ? "extended intake" : "core")}</span>` : ""}</td>
+      <td>${esc(r.role || "")}${r.kind ? ` · ${esc(r.kind)}` : ""}</td>
+      <td class="num">${fmt(r.papers)}</td><td class="num">${fmt(r.claims)}</td>
+      <td class="num">${fmt(r.catchall)}</td><td class="num">${fmt(r.figures)}</td>
+      <td><code class="hash" title="${esc(r.manifest_sha256 || "")}">${esc(r.manifest_sha256 || "—")}</code></td>
+    </tr>`).join("");
+    const exportRows = [
+      ["export version", exp.export_version], ["rule version", exp.rule_version],
+      ["cross-release version", exp.cross_release_version], ["judge version", exp.judge_version],
+      ["export manifest SHA-256", exp.manifest_sha256], ["export database SHA-256", exp.sqlite_sha256],
+    ].filter(x => x[1]).map(([k, v]) => `<tr><td>${esc(k)}</td><td><code class="hash">${esc(v)}</code></td></tr>`).join("");
+    const extraExport = exp.pin_checks || exp.stores_pinned
+      ? `<div class="row" style="gap:6px;margin-top:6px">
+          <span class="chip">${fmt(exp.pin_checks || 0)} pin checks</span>
+          <span class="chip">${fmt(exp.stores_pinned || 0)} pinned stores</span>
+          <span class="chip ${exp.manifest_counts_verified ? "strong" : "warn"}">manifest counts ${exp.manifest_counts_verified ? "verified" : "unverified"}</span>
+          ${ver.smoke_gate ? `<span class="chip">${esc(ver.smoke_gate.label || "smoke gate")}</span>` : ""}
+        </div>` : "";
+    const openness = (ct.openness || []).map(x => `<li>${T(x)}</li>`).join("");
+    const scopeNotice = ct.scope_notice ? `<div class="scope-notice"><span class="chip warn">provisional scope</span> <span>${T(ct.scope_notice)}</span></div>` : "";
+
+    return `<div class="method-shell view-enter">
+      <header class="method-hero">
+        <div class="eyebrow">${esc(ct.eyebrow || "open method")}</div>
+        <h1>${esc(ct.title || "How Metallurgy Atlas works")}</h1>
+        <p class="lede">${esc(ct.lede || "")}</p>
+        <div class="method-stats">${stats}</div>
+        ${scopeNotice}
+        <nav class="method-jump" aria-label="Jump to method sections">
+          <button type="button" class="prompt-btn" data-method-open="m-inside">what's inside</button>
+          <button type="button" class="prompt-btn" data-method-open="m-checks">checks &amp; gates</button>
+          <button type="button" class="prompt-btn" data-method-open="m-graph">graph layers</button>
+          <button type="button" class="prompt-btn" data-method-open="m-limits">limits</button>
+          <button type="button" class="prompt-btn" data-method-open="m-repro">pins</button>
+          <button type="button" class="prompt-btn" data-method-open="m-open">openness</button>
+        </nav>
+      </header>
+
+      <section class="method-flow" aria-label="${esc(ct.flow_title || "Extraction pipeline")}">
+        <div class="sec-head"><h2>${esc(ct.flow_title || "From PDF to searchable claim")}</h2><span class="muted">pipeline overview</span></div>
+        <p class="muted method-intro">${esc(ct.flow_intro || "")}</p>
+        <ol class="flow-list">${flow}</ol>
+      </section>
+
+      <section class="method-lanes-sec" aria-label="${esc(ct.lanes_title || "Deterministic vs extracted vs judged")}">
+        <div class="sec-head"><h2>${esc(ct.lanes_title || "")}</h2></div>
+        <p class="muted method-intro">${esc(ct.lanes_intro || "")}</p>
+        <div class="method-lanes">${lanes}</div>
+      </section>
+
+      <section class="method-details" aria-label="Method details">
+        <details class="method-sec" id="m-inside"><summary><span class="m-num">01</span><span>${esc(ct.contains_title || "What the Atlas contains")}</span><span class="muted">counts generated from this index</span></summary>
+          <div class="method-sec-body"><p class="muted">${esc(ct.contains_intro || "")}</p><div class="method-grid">${card(ct.contains)}</div></div></details>
+        <details class="method-sec" id="m-checks"><summary><span class="m-num">02</span><span>${esc(ct.checks_title || "Checks and gates")}</span><span class="muted">anchoring · schema · invariants · pins</span></summary>
+          <div class="method-sec-body"><p class="muted">${esc(ct.checks_intro || "")}</p><div class="method-grid">${card(ct.checks)}</div></div></details>
+        <details class="method-sec" id="m-graph"><summary><span class="m-num">03</span><span>${esc(ct.graph_title || "Reading the graph layers")}</span><span class="muted">provenance ≠ rule links ≠ judge overlay</span></summary>
+          <div class="method-sec-body"><p class="muted">${esc(ct.graph_intro || "")}</p><div class="method-grid">${card(ct.graph_layers)}</div></div></details>
+        <details class="method-sec" id="m-local"><summary><span class="m-num">04</span><span>${esc(ct.local_title || "What is public, what is local-only")}</span><span class="muted">public-safe slice</span></summary>
+          <div class="method-sec-body"><p class="muted">${esc(ct.local_intro || "")}</p><div class="method-grid">${card(ct.local_public)}</div></div></details>
+        <details class="method-sec" id="m-limits"><summary><span class="m-num">05</span><span>${esc(ct.limits_title || "What we do not claim")}</span><span class="muted">honest limits</span></summary>
+          <div class="method-sec-body"><p class="muted">${esc(ct.limits_intro || "")}</p><div class="method-grid">${card(ct.limits)}</div></div></details>
+        <details class="method-sec" id="m-ui"><summary><span class="m-num">06</span><span>${esc(ct.ui_title || "Reading evidence chains & relations in the UI")}</span><span class="muted">how to read the screen</span></summary>
+          <div class="method-sec-body"><div class="method-grid">${card(ct.ui_guide)}</div></div></details>
+        <details class="method-sec" id="m-repro"><summary><span class="m-num">07</span><span>${esc(ct.repro_title || "Reproducibility, releases & pins")}</span><span class="muted">${fmt(c.releases)} releases · ${esc(exp.export_version || "relations export")}</span></summary>
+          <div class="method-sec-body">
+            <p class="muted">${T(ct.repro_intro || "")}</p>
+            <div class="table-scroll"><table class="slim method-table"><thead><tr><th>release</th><th>role</th><th>papers</th><th>claims</th><th>P9</th><th>figures</th><th>manifest SHA-256 pin</th></tr></thead><tbody>${releaseRows}</tbody></table></div>
+            <h3 style="margin-top:14px">relation export pins</h3>
+            <div class="table-scroll"><table class="slim method-table"><tbody>${exportRows}</tbody></table></div>
+            ${extraExport}
+          </div></details>
+        <details class="method-sec" id="m-open"><summary><span class="m-num">08</span><span>${esc(ct.openness_title || "Openness")}</span><span class="muted">open method · proposals only</span></summary>
+          <div class="method-sec-body"><ul class="method-list">${openness}</ul>
+            <div class="method-callout"><strong>Openness note.</strong> The method and schemas are open with the project; releases are versioned and pinned; collaboration and credit ideas are proposals only — there is no leaderboard or account system.</div>
+          </div></details>
+      </section>
+    </div>`;
+  }
+
+  function wireMethod(root) {
+    $$("[data-method-open]", root).forEach(btn => btn.addEventListener("click", () => {
+      const el = document.getElementById(btn.dataset.methodOpen);
+      if (!el) return;
+      el.open = true;
+      el.scrollIntoView({ behavior: "smooth", block: "start" });
+    }));
+    $$("details.method-sec", root).forEach(d => d.addEventListener("toggle", () => {
+      d.classList.toggle("open", d.open);
+    }));
+  }
+
+  function viewMethod() {
+    const m = DATA.method || {
+      content: {}, counts: DATA.overview || {}, releases: DATA.releases || [],
+      verification: {}, relations_export: {},
+    };
+    app.innerHTML = methodPageHtml(m);
+    wireMethod(app);
+  }
+
   /* ---------------------------------------------------------------- TAB 2: LIBRARY / MAP */
   function buildRealPaperGraph() {
     const papers = DATA.papers || [];
@@ -482,6 +634,7 @@
       year: p.year || null,
       venue: p.venue || "other",
       doi: p.doi || "",
+      wave_group: p.wave_group || "",
       real: true,
     }));
     const byVenue = {};
@@ -551,6 +704,14 @@
         '</div>' +
         '<button type="button" class="link" id="toggle-ov">corpus breakdown ▾</button>' +
       '</div>' +
+      (function () {
+        var rls = DATA.releases || [];
+        if (!rls.length) return '';
+        var grp = function (r) { return r.group || ((String(r.label || '').indexOf('4a') >= 0 || String(r.label || '').indexOf('4b') >= 0) ? 'extended_intake' : 'core'); };
+        var cp = rls.filter(function (r) { return grp(r) === 'core'; }).reduce(function (a, r) { return a + Number(r.papers || 0); }, 0);
+        var ep = rls.filter(function (r) { return grp(r) === 'extended_intake'; }).reduce(function (a, r) { return a + Number(r.papers || 0); }, 0);
+        return '<div class="scope-note"><span class="chip warn">provisional scope</span> <span>' + fmt(cp) + ' papers in waves 1-3 + ' + fmt(ep) + ' intake papers in waves 4a/4b = ' + fmt(ov.papers) + ' in the current five-wave extraction set. Off-category intake (refractory/AM/HEA/general) is not claimed as catalogue phase-transformation; catalogue scope cleanup + default PT filter are in progress, so these data-driven counts refresh as releases are cleaned. Wave provenance is a quiet filter — no papers are hidden by default — <button type="button" class="link" onclick="go(\'#/method\')">how it works</button>.</span></div>';
+      })() +
       '<div id="ov-details" class="overview-details hidden">' +
         '<div class="row" style="gap:14px;margin-bottom:10px;font-size:12px;color:var(--ink-2)">' +
           '<span><b>' + fmt(ov.cases) + '</b> cases</span>' +
@@ -584,7 +745,7 @@
         '</div>' : '') +
         '<div style="margin-top:12px;padding-top:8px;border-top:1px solid var(--line)" class="row">' +
           '<span class="muted">releases:</span>' +
-          (DATA.releases || []).map((r, i) => '<span class="chip">wave ' + (i + 1) + ' · ' + fmt(r.papers) + ' papers · ' + fmt(r.claims) + ' claims' + (r.figures ? ' · ' + fmt(r.figures) + ' figs' : '') + '</span>').join("") +
+          (DATA.releases || []).map((r, i) => '<span class="chip">' + esc(r.label || ('wave ' + (i + 1))) + ' · ' + fmt(r.papers) + ' papers · ' + fmt(r.claims) + ' claims' + (r.figures ? ' · ' + fmt(r.figures) + ' figs' : '') + (r.group ? ' · ' + esc(r.group === 'extended_intake' ? 'extended intake' : 'core') : '') + '</span>').join("") +
         '</div>' +
       '</div>' +
       '<section class="rwin" id="map-win">' +
@@ -617,6 +778,7 @@
         '<div class="row">' +
           '<input type="search" id="lib-q" value="' + esc(params.q || "") + '" placeholder="filter title, author, venue, DOI…" aria-label="Filter papers" style="width:240px">' +
           '<select id="lib-year" aria-label="Filter by year"><option value="">all years</option>' + years.map(y => '<option value="' + y + '">' + y + '</option>').join("") + '</select>' +
+          '<select id="lib-wave" aria-label="Filter by wave provenance"><option value="">all waves (five-wave set)</option><option value="core">core waves 1-3 (' + fmt(realPapers.filter(p => p.wave_group === "core").length) + ')</option><option value="extended_intake">extended intake 4a-4b (' + fmt(realPapers.filter(p => p.wave_group === "extended_intake").length) + ')</option></select>' +
           '<select id="lib-sort" aria-label="Sort papers"><option value="year">sort: newest</option><option value="author">sort: author</option></select>' +
         '</div>' +
       '</div>' +
@@ -755,13 +917,13 @@
           const hitQ = !q || (n.title + " " + n.first_author + " " + n.venue + " " + (n.year || "")).toLowerCase().indexOf(q) >= 0;
           const on = selId ? nbrs.has(n.id) : hitQ;
           ng.style.opacity = on ? "1" : "0.18";
-          c.setAttribute("fill", n.id === selId ? "var(--ink)" : "var(--paper)");
+          c.setAttribute("fill", n.id === selId ? "var(--red)" : "var(--paper)");
           lbl.style.opacity = (n.id === selId || (q && hitQ) || (selId && nbrs.has(n.id)) || nodes.length <= 18) ? "1" : "0";
         });
         edgeEls.forEach(l => {
           const on = selId ? (l.dataset.a === selId || l.dataset.b === selId) : !q;
           l.style.opacity = selId ? (on ? "0.9" : "0.05") : (q ? "0.08" : "0.24");
-          l.setAttribute("stroke", selId && on ? "var(--ink)" : "var(--line-strong)");
+          l.setAttribute("stroke", selId && on ? "var(--red)" : "var(--line-strong)");
         });
         if (!selId || !byId[selId]) {
           const cw = DATA.facets.relation_cross_wave || [];
@@ -776,6 +938,7 @@
           side.innerHTML =
             '<div style="font-weight:500">' + esc(n.title) + '</div>' +
             '<div class="muted" style="font-size:12px">' + esc(n.first_author) + ' · ' + esc(n.year || "–") + (n.venue ? " · " + esc(n.venue) : "") + '</div>' +
+            (n.wave_group ? '<div class="row" style="gap:5px"><span class="chip" title="provenance group (all 233 papers stay indexed)">' + esc(n.wave_group === "extended_intake" ? "extended intake 4a-4b" : "core waves 1-3") + '</span></div>' : '') +
             '<div class="row"><button type="button" class="go" style="padding:4px 10px" id="map-open-p">open paper</button></div>' +
             (nl.length ? '<div><div class="muted" style="font-size:12px">connected (' + nl.length + ')</div><ul class="rgraph-links">' +
               nl.map(x => '<li><button type="button" class="link" data-j="' + esc(x.id) + '">' + esc(byId[x.id].label) + '</button> <span class="muted" style="font-size:11px">(' + esc(short(x.label, 24)) + ')</span></li>').join("") +
@@ -819,9 +982,11 @@
     function draw() {
       const q = ($("#lib-q").value || "").trim().toLowerCase();
       const yr = $("#lib-year").value;
+      const wg = $("#lib-wave").value;
       const sort = $("#lib-sort").value;
       let rows = realPapers.filter(p => {
         if (yr && String(p.year || "") !== yr) return false;
+        if (wg && (p.wave_group || "") !== wg) return false;
         if (q && (p.title + " " + (p.first_author || "") + " " + (p.venue || "") + " " + (p.doi || "")).toLowerCase().indexOf(q) < 0) return false;
         return true;
       });
@@ -834,7 +999,7 @@
         '<div class="paper-row" data-open-paper="' + esc(p.pid) + '" tabindex="0">' +
           '<div class="paper-row-main">' +
             '<div class="paper-row-title">' + esc(p.title) + '</div>' +
-            '<div class="paper-row-sub">' + esc(p.first_author || "–") + ' · ' + esc(p.year || "–") + (p.venue ? " · " + esc(p.venue) : "") + (p.doi ? " · doi " + esc(p.doi) : "") + '</div>' +
+            '<div class="paper-row-sub">' + esc(p.first_author || "–") + ' · ' + esc(p.year || "–") + (p.venue ? " · " + esc(p.venue) : "") + (p.doi ? " · doi " + esc(p.doi) : "") + (p.wave_group ? ' · <span class="chip">' + esc(p.wave_group === "extended_intake" ? "extended intake" : "core") + '</span>' : '') + '</div>' +
           '</div>' +
           '<div class="paper-row-counts"><code>' + esc(p.pid) + '</code></div>' +
         '</div>'
@@ -849,6 +1014,7 @@
     }
     $("#lib-q").oninput = () => { shown = 25; draw(); };
     $("#lib-year").onchange = () => { shown = 25; draw(); };
+    $("#lib-wave").onchange = () => { shown = 25; draw(); };
     $("#lib-sort").onchange = () => { shown = 25; draw(); };
     draw();
   }
@@ -947,16 +1113,19 @@
   }
   function closeModal() { $("#modal").classList.add("hidden"); $("#modal").innerHTML = ""; }
 
-  /* Router (strictly 2 primary tabs; legacy hashes supported) */
+  /* Router (3 primary tabs: search, library, method; legacy hashes supported) */
   function route() {
     const st = hashState();
-    const isLib = ["library", "papers", "paper", "overview", "concepts"].indexOf(st.route) >= 0;
-    const active = isLib ? "library" : "search";
+    const isMethod = ["method", "how-it-works", "about", "openness"].indexOf(st.route) >= 0;
+    const isLib = !isMethod && ["library", "papers", "paper", "overview", "concepts"].indexOf(st.route) >= 0;
+    const active = isMethod ? "method" : (isLib ? "library" : "search");
     $$("#tabs a[data-tab]").forEach(a => a.classList.toggle("on", a.getAttribute("data-tab") === active));
 
     if (st.route === "upload") {
       viewLibrary({});
       openUploadModal();
+    } else if (isMethod) {
+      viewMethod();
     } else if (isLib) {
       viewLibrary(st.params);
       if ((st.route === "papers" || st.route === "paper") && st.sub) openPaperDrawer(st.sub);
