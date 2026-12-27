@@ -486,12 +486,27 @@
     vals.judge_version = e.judge_version || "";
     vals.cross_release_version = e.cross_release_version || "";
     vals.manifest_counts_verified = e.manifest_counts_verified ? "yes" : "no";
+    vals.claim_claim_version = e.claim_claim_version || "";
+    vals.claim_claim_judge_version = e.claim_claim_judge_version || "";
+    const cat = (m && m.catalogue) || {}, sp = (m && m.scope_provenance) || {};
     const rels = (m && m.releases) || [];
-    const grp = r => r.group || ((r.label === "H2 wave 4a" || r.label === "H2 wave 4b") ? "extended_intake" : "core");
-    vals.core_papers = fmt(rels.filter(r => grp(r) === "core").reduce((a, r) => a + (Number(r.papers) || 0), 0));
-    vals.extended_papers = fmt(rels.filter(r => grp(r) === "extended_intake").reduce((a, r) => a + (Number(r.papers) || 0), 0));
+    const grp = r => r.group || ((r.label === "H2 wave 4a") ? "wave_4a" : "core");
+    const sumP = g => rels.filter(r => grp(r) === g).reduce((a, r) => a + (Number(r.papers) || 0), 0);
+    vals.core_papers = fmt(sumP("core"));
+    vals.wave4_papers = fmt(sumP("wave_4a"));
+    vals.extended_papers = fmt(sumP("wave_4a"));
+    vals.later_papers = fmt(sumP("later_wave"));
     vals.core_releases = fmt(rels.filter(r => grp(r) === "core").length);
-    vals.extended_releases = fmt(rels.filter(r => grp(r) === "extended_intake").length);
+    vals.wave4_releases = fmt(rels.filter(r => grp(r) === "wave_4a").length);
+    vals.extended_releases = fmt(rels.filter(r => grp(r) === "wave_4a").length);
+    vals.catalogue_source_sha256 = cat.source_catalogue_sha256 || "";
+    vals.catalogue_snapshot_sha256 = cat.snapshot_sha256 || "";
+    vals.catalogue_snapshot_date = cat.snapshot_date || "";
+    vals.catalogue_mapped = fmt(cat.mapped || 0);
+    vals.catalogue_non_pt = fmt(cat.non_pt || 0);
+    vals.catalogue_unmatched = fmt(cat.unmatched || 0);
+    vals.withdrawn_strays = fmt(sp.withdrawn_off_category_strays ?? 49);
+    vals.future_waves = sp.future_waves || "4h-13h";
     return vals;
   }
 
@@ -511,7 +526,7 @@
     const stats = [
       ["papers", c.papers], ["claims", c.claims], ["cases", c.cases], ["figures", c.figures],
       ["P9 catch-all", c.catchall], ["default-visible relations", c.relations_default_visible],
-      ["frozen releases", c.releases],
+      ["claim–claim edges", c.claim_claim_total], ["frozen releases", c.releases],
     ].map(([lbl, n]) => `<span><b>${fmt(n)}</b> ${esc(lbl)}</span>`).join("");
     const flow = (ct.flow || []).map((f, i) => `<li class="flow-step">
       <div class="flow-num" aria-hidden="true">${esc(f.step || (i + 1))}</div>
@@ -522,8 +537,9 @@
     const lanes = (ct.lanes || []).map(l => `<article class="method-lane lane-${esc(l.key || "")}">
       <div class="row between"><h3>${esc(l.title)}</h3><span class="chip ${l.key === "deterministic" ? "strong" : (l.key === "llm-judged" ? "warn" : "")}">${esc(l.tag || "")}</span></div>
       <ul>${(l.items || []).map(x => `<li>${T(x)}</li>`).join("")}</ul></article>`).join("");
+    const groupLbl = g => g === "wave_4a" ? "wave 4a (cleaned PT)" : (g === "later_wave" ? "later released waves" : (g === "core" ? "core waves 1-3" : ""));
     const releaseRows = rels.map(r => `<tr>
-      <td>${esc(r.label || r.name || "release")}${(r.group || r.label) ? ` <span class="chip">${esc((r.group || ((r.label === "H2 wave 4a" || r.label === "H2 wave 4b") ? "extended_intake" : "core")) === "extended_intake" ? "extended intake" : "core")}</span>` : ""}</td>
+      <td>${esc(r.label || r.name || "release")}${(r.group || r.label) ? ` <span class="chip">${esc(groupLbl(r.group || ((r.label === "H2 wave 4a") ? "wave_4a" : "core")))}</span>` : ""}</td>
       <td>${esc(r.role || "")}${r.kind ? ` · ${esc(r.kind)}` : ""}</td>
       <td class="num">${fmt(r.papers)}</td><td class="num">${fmt(r.claims)}</td>
       <td class="num">${fmt(r.catchall)}</td><td class="num">${fmt(r.figures)}</td>
@@ -532,7 +548,10 @@
     const exportRows = [
       ["export version", exp.export_version], ["rule version", exp.rule_version],
       ["cross-release version", exp.cross_release_version], ["judge version", exp.judge_version],
+      ["claim-claim version", exp.claim_claim_version], ["claim-claim judge version", exp.claim_claim_judge_version],
       ["export manifest SHA-256", exp.manifest_sha256], ["export database SHA-256", exp.sqlite_sha256],
+      ["catalogue source SHA-256", ((m || {}).catalogue || {}).source_catalogue_sha256],
+      ["catalogue snapshot SHA-256", ((m || {}).catalogue || {}).snapshot_sha256],
     ].filter(x => x[1]).map(([k, v]) => `<tr><td>${esc(k)}</td><td><code class="hash">${esc(v)}</code></td></tr>`).join("");
     const extraExport = exp.pin_checks || exp.stores_pinned
       ? `<div class="row" style="gap:6px;margin-top:6px">
@@ -542,7 +561,7 @@
           ${ver.smoke_gate ? `<span class="chip">${esc(ver.smoke_gate.label || "smoke gate")}</span>` : ""}
         </div>` : "";
     const openness = (ct.openness || []).map(x => `<li>${T(x)}</li>`).join("");
-    const scopeNotice = ct.scope_notice ? `<div class="scope-notice"><span class="chip warn">provisional scope</span> <span>${T(ct.scope_notice)}</span></div>` : "";
+    const scopeNotice = ct.scope_notice ? `<div class="scope-notice"><span class="chip strong">catalogue scope</span> <span>${T(ct.scope_notice)}</span></div>` : "";
 
     return `<div class="method-shell view-enter">
       <header class="method-hero">
@@ -635,6 +654,8 @@
       venue: p.venue || "other",
       doi: p.doi || "",
       wave_group: p.wave_group || "",
+      catalogue_category: p.catalogue_category || "",
+      scope_pt: Boolean(p.scope_pt),
       real: true,
     }));
     const byVenue = {};
@@ -707,10 +728,11 @@
       (function () {
         var rls = DATA.releases || [];
         if (!rls.length) return '';
-        var grp = function (r) { return r.group || ((String(r.label || '').indexOf('4a') >= 0 || String(r.label || '').indexOf('4b') >= 0) ? 'extended_intake' : 'core'); };
+        var grp = function (r) { return r.group || (String(r.label || '').indexOf('4a') >= 0 ? 'wave_4a' : 'core'); };
         var cp = rls.filter(function (r) { return grp(r) === 'core'; }).reduce(function (a, r) { return a + Number(r.papers || 0); }, 0);
-        var ep = rls.filter(function (r) { return grp(r) === 'extended_intake'; }).reduce(function (a, r) { return a + Number(r.papers || 0); }, 0);
-        return '<div class="scope-note"><span class="chip warn">provisional scope</span> <span>' + fmt(cp) + ' papers in waves 1-3 + ' + fmt(ep) + ' intake papers in waves 4a/4b = ' + fmt(ov.papers) + ' in the current five-wave extraction set. Off-category intake (refractory/AM/HEA/general) is not claimed as catalogue phase-transformation; catalogue scope cleanup + default PT filter are in progress, so these data-driven counts refresh as releases are cleaned. Wave provenance is a quiet filter — no papers are hidden by default — <button type="button" class="link" onclick="go(\'#/method\')">how it works</button>.</span></div>';
+        var wp = rls.filter(function (r) { return grp(r) === 'wave_4a'; }).reduce(function (a, r) { return a + Number(r.papers || 0); }, 0);
+        var cat = DATA.catalogue || {};
+        return '<div class="scope-note"><span class="chip strong">catalogue scope</span> <span>Catalogue-synced phase-transformation scope: <b>' + fmt(ov.papers) + '</b> active H2 papers in <b>' + fmt(rls.length) + '</b> cleaned releases (' + fmt(cp) + ' waves 1-3 + ' + fmt(wp) + ' cleaned wave 4a) — all mapped to held catalogue PT rows (status have + is_phase_transformation true; ' + fmt(cat.scope_pt_have || 0) + '/' + fmt(cat.papers_total || ov.papers) + ' mapped, ' + fmt(cat.non_pt || 0) + ' non-PT). Wave 4b was withdrawn after removing 49 off-category strays; future waves 4h-13h will be added as released and filtered by the pinned catalogue scope (snapshot ' + esc(cat.snapshot_date || '') + '). <button type="button" class="link" onclick="go(\'#/method\')">how it works</button>.</span></div>';
       })() +
       '<div id="ov-details" class="overview-details hidden">' +
         '<div class="row" style="gap:14px;margin-bottom:10px;font-size:12px;color:var(--ink-2)">' +
@@ -724,6 +746,7 @@
           '<span><b>' + fmt(ov.processings) + '</b> processings</span>' +
           (ov.relations_methods ? '<span><b>' + fmt(ov.relations_methods) + '</b> methods</span>' : '') +
           (ov.relations_judged ? '<span><b>' + fmt(ov.relations_judged) + '</b> judged (' + fmt(ov.relations_accept) + ' accept / ' + fmt(ov.relations_reject) + ' reject / ' + fmt(ov.relations_uncertain) + ' uncertain)</span>' : '') +
+          (ov.claim_claim_total ? '<span><b>' + fmt(ov.claim_claim_total) + '</b> claim–claim edges (' + fmt(ov.claim_claim_direct_judged) + ' direct judged / ' + fmt(ov.claim_claim_needs_review) + ' uncertain / ' + fmt(ov.claim_claim_hidden_rejected) + ' rejected hidden)</span>' : '') +
           (ov.catchall_uncovered ? '<span><b>' + fmt(ov.catchall_uncovered) + '</b> p9 uncovered</span>' : '') +
         '</div>' +
         '<div class="bars-grid">' +
@@ -745,7 +768,7 @@
         '</div>' : '') +
         '<div style="margin-top:12px;padding-top:8px;border-top:1px solid var(--line)" class="row">' +
           '<span class="muted">releases:</span>' +
-          (DATA.releases || []).map((r, i) => '<span class="chip">' + esc(r.label || ('wave ' + (i + 1))) + ' · ' + fmt(r.papers) + ' papers · ' + fmt(r.claims) + ' claims' + (r.figures ? ' · ' + fmt(r.figures) + ' figs' : '') + (r.group ? ' · ' + esc(r.group === 'extended_intake' ? 'extended intake' : 'core') : '') + '</span>').join("") +
+          (DATA.releases || []).map((r, i) => '<span class="chip">' + esc(r.label || ('wave ' + (i + 1))) + ' · ' + fmt(r.papers) + ' papers · ' + fmt(r.claims) + ' claims' + (r.figures ? ' · ' + fmt(r.figures) + ' figs' : '') + (r.group ? ' · ' + esc(r.group === 'wave_4a' ? 'wave 4a cleaned PT' : (r.group === 'core' ? 'core waves 1-3' : 'later released waves')) : '') + '</span>').join("") +
         '</div>' +
       '</div>' +
       '<section class="rwin" id="map-win">' +
@@ -778,7 +801,8 @@
         '<div class="row">' +
           '<input type="search" id="lib-q" value="' + esc(params.q || "") + '" placeholder="filter title, author, venue, DOI…" aria-label="Filter papers" style="width:240px">' +
           '<select id="lib-year" aria-label="Filter by year"><option value="">all years</option>' + years.map(y => '<option value="' + y + '">' + y + '</option>').join("") + '</select>' +
-          '<select id="lib-wave" aria-label="Filter by wave provenance"><option value="">all waves (five-wave set)</option><option value="core">core waves 1-3 (' + fmt(realPapers.filter(p => p.wave_group === "core").length) + ')</option><option value="extended_intake">extended intake 4a-4b (' + fmt(realPapers.filter(p => p.wave_group === "extended_intake").length) + ')</option></select>' +
+          '<select id="lib-scope" aria-label="Filter by catalogue scope"><option value="">scope: all</option><option value="pt">catalogue PT · have (' + fmt((DATA.catalogue || {}).scope_pt_have || realPapers.length) + ')</option><option value="non_pt">non-PT (' + fmt((DATA.catalogue || {}).non_pt || 0) + ')</option></select>' +
+          '<select id="lib-wave" aria-label="Filter by wave provenance"><option value="">all waves (catalogue PT)</option><option value="core">core waves 1-3 (' + fmt(realPapers.filter(p => p.wave_group === "core").length) + ')</option><option value="wave_4a">wave 4a cleaned PT (' + fmt(realPapers.filter(p => p.wave_group === "wave_4a").length) + ')</option><option value="later_wave">later released waves (' + fmt(realPapers.filter(p => p.wave_group === "later_wave").length) + ')</option></select>' +
           '<select id="lib-sort" aria-label="Sort papers"><option value="year">sort: newest</option><option value="author">sort: author</option></select>' +
         '</div>' +
       '</div>' +
@@ -938,7 +962,7 @@
           side.innerHTML =
             '<div style="font-weight:500">' + esc(n.title) + '</div>' +
             '<div class="muted" style="font-size:12px">' + esc(n.first_author) + ' · ' + esc(n.year || "–") + (n.venue ? " · " + esc(n.venue) : "") + '</div>' +
-            (n.wave_group ? '<div class="row" style="gap:5px"><span class="chip" title="provenance group (all 233 papers stay indexed)">' + esc(n.wave_group === "extended_intake" ? "extended intake 4a-4b" : "core waves 1-3") + '</span></div>' : '') +
+            '<div class="row" style="gap:5px">' + (n.scope_pt ? '<span class="chip strong" title="' + esc(n.catalogue_category || "catalogue PT scope") + '">catalogue PT · have</span>' : '') + (n.wave_group ? '<span class="chip" title="provenance group (all active catalogue PT papers stay indexed)">' + esc(n.wave_group === "wave_4a" ? "wave 4a cleaned PT" : (n.wave_group === "later_wave" ? "later released waves" : "core waves 1-3")) + '</span>' : '') + '</div>' +
             '<div class="row"><button type="button" class="go" style="padding:4px 10px" id="map-open-p">open paper</button></div>' +
             (nl.length ? '<div><div class="muted" style="font-size:12px">connected (' + nl.length + ')</div><ul class="rgraph-links">' +
               nl.map(x => '<li><button type="button" class="link" data-j="' + esc(x.id) + '">' + esc(byId[x.id].label) + '</button> <span class="muted" style="font-size:11px">(' + esc(short(x.label, 24)) + ')</span></li>').join("") +
@@ -983,10 +1007,13 @@
       const q = ($("#lib-q").value || "").trim().toLowerCase();
       const yr = $("#lib-year").value;
       const wg = $("#lib-wave").value;
+      const scopeF = ($("#lib-scope") || {}).value || "";
       const sort = $("#lib-sort").value;
       let rows = realPapers.filter(p => {
         if (yr && String(p.year || "") !== yr) return false;
         if (wg && (p.wave_group || "") !== wg) return false;
+        if (scopeF === "pt" && !p.scope_pt) return false;
+        if (scopeF === "non_pt" && p.scope_pt) return false;
         if (q && (p.title + " " + (p.first_author || "") + " " + (p.venue || "") + " " + (p.doi || "")).toLowerCase().indexOf(q) < 0) return false;
         return true;
       });
@@ -999,7 +1026,7 @@
         '<div class="paper-row" data-open-paper="' + esc(p.pid) + '" tabindex="0">' +
           '<div class="paper-row-main">' +
             '<div class="paper-row-title">' + esc(p.title) + '</div>' +
-            '<div class="paper-row-sub">' + esc(p.first_author || "–") + ' · ' + esc(p.year || "–") + (p.venue ? " · " + esc(p.venue) : "") + (p.doi ? " · doi " + esc(p.doi) : "") + (p.wave_group ? ' · <span class="chip">' + esc(p.wave_group === "extended_intake" ? "extended intake" : "core") + '</span>' : '') + '</div>' +
+            '<div class="paper-row-sub">' + esc(p.first_author || "–") + ' · ' + esc(p.year || "–") + (p.venue ? " · " + esc(p.venue) : "") + (p.doi ? " · doi " + esc(p.doi) : "") + (p.catalogue_category ? ' · <span class="chip" title="' + esc(p.catalogue_category) + '">' + esc(String(p.catalogue_category).split("/").pop()) + '</span>' : '') + (p.wave_group ? ' · <span class="chip">' + esc(p.wave_group === "wave_4a" ? "wave 4a cleaned PT" : (p.wave_group === "later_wave" ? "later released waves" : "core waves 1-3")) + '</span>' : '') + '</div>' +
           '</div>' +
           '<div class="paper-row-counts"><code>' + esc(p.pid) + '</code></div>' +
         '</div>'
@@ -1014,6 +1041,7 @@
     }
     $("#lib-q").oninput = () => { shown = 25; draw(); };
     $("#lib-year").onchange = () => { shown = 25; draw(); };
+    $("#lib-scope").onchange = () => { shown = 25; draw(); };
     $("#lib-wave").onchange = () => { shown = 25; draw(); };
     $("#lib-sort").onchange = () => { shown = 25; draw(); };
     draw();
@@ -1036,6 +1064,7 @@
           '<div class="row" style="margin-bottom:4px"><span class="chip ' + (isReal ? "strong" : "dashed") + '">' + (isReal ? "REAL METADATA" : "SYNTHETIC / DEMO PAPER") + '</span><code>' + esc(p.pid || p.dpid) + '</code></div>' +
           '<h1 style="margin:0 0 4px">' + esc(p.title) + '</h1>' +
           '<div class="muted" style="font-size:12px">' + esc(p.first_author || "–") + ' · ' + esc(p.year || "–") + (p.venue ? " · " + esc(p.venue) : "") + (p.doi ? ' · <a href="https://doi.org/' + esc(p.doi) + '" target="_blank" rel="noopener">' + esc(p.doi) + '</a>' : "") + '</div>' +
+          (isReal && p.catalogue_category ? '<div class="row" style="margin-top:6px;gap:5px"><span class="chip strong" title="' + esc(p.catalogue_category) + '">catalogue: ' + esc(String(p.catalogue_category).replace("papers/01_phase-transformations/solid-state/", "")) + '</span><span class="chip">status ' + esc(p.catalogue_status || "") + ' · is_pt ' + (p.scope_pt ? "true" : "false") + '</span><span class="chip dashed">pinned catalogue snapshot ' + esc((DATA.catalogue || {}).snapshot_date || "") + '</span></div>' : '') +
         '</div>' +
         '<button type="button" class="link" id="close-drawer">close ✕</button>' +
       '</div>' +
