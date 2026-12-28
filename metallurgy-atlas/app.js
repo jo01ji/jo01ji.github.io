@@ -633,12 +633,15 @@
         </div>${exp.pin_status_note ? `<div class="method-callout"><strong>Pin verification.</strong> ${esc(exp.pin_status_note)}</div>` : ""}` : "";
     const openness = (ct.openness || []).map(x => `<li>${T(x)}</li>`).join("");
     const scopeNotice = ct.scope_notice ? `<div class="scope-notice"><span class="chip strong">catalogue scope</span> <span>${T(ct.scope_notice)}</span></div>` : "";
+    const tourWhat = ct.tutorial_what_public || ct.tutorial_what_local || [];
     const tourPanes = ct.tutorial_panes_public || ct.tutorial_panes_local || [];
     const tourSteps = ct.tutorial_steps_public || ct.tutorial_steps_local || [];
     const tourLink = l => `<a class="chip" href="${esc(l.href || '#/search')}">${T(l.label || 'open')}</a>`;
     const tourHtml = tourSteps.length ? `<details class="method-sec" id="m-tutorial"><summary><span class="m-num">00</span><span>${esc(ct.tutorial_title || "Quick guided example")}</span><span class="muted">optional quick tour</span></summary>
         <div class="method-sec-body">
           <p class="muted">${T(ct.tutorial_intro || "")}</p>
+          <h3 style="margin-top:10px">${esc(ct.tutorial_what_title || "What you can do here")}</h3>
+          <ul class="method-list tour-what">${(tourWhat || []).map(x => `<li>${T(x)}</li>`).join("")}</ul>
           <h3 style="margin-top:10px">What each part means</h3>
           <div class="method-grid">${tourPanes.map(p => `<article class="method-card"><div class="row"><h3>${T(p.area)}</h3></div><p>${T(p.text)}</p></article>`).join("")}</div>
           <h3 style="margin-top:14px">Worked example</h3>
