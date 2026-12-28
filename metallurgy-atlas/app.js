@@ -621,6 +621,7 @@
       ["cross-release version", exp.cross_release_version], ["judge version", exp.judge_version],
       ["claim-claim version", exp.claim_claim_version], ["claim-claim judge version", exp.claim_claim_judge_version],
       ["export manifest SHA-256", exp.manifest_sha256], ["export database SHA-256", exp.sqlite_sha256],
+      ["export schema SHA-256", exp.schema_sha256],
       ["catalogue source SHA-256", ((m || {}).catalogue || {}).source_catalogue_sha256],
       ["catalogue snapshot SHA-256", ((m || {}).catalogue || {}).snapshot_sha256],
     ].filter(x => x[1]).map(([k, v]) => `<tr><td>${esc(k)}</td><td><code class="hash">${esc(v)}</code></td></tr>`).join("");
@@ -630,6 +631,7 @@
           <span class="chip strong">${fmt(exp.pins_verified != null ? exp.pins_verified : (exp.stores_pinned || 0))}/${fmt(exp.pins_total != null ? exp.pins_total : (exp.stores_pinned || 0))} pins verified</span>
           <span class="chip ${exp.pin_stale_releases ? "warn" : "strong"}">${fmt(exp.pin_stale_releases || 0)} stale</span>
           <span class="chip ${exp.manifest_counts_verified ? "strong" : "warn"}">manifest counts ${exp.manifest_counts_verified ? "verified" : "unverified"}</span>
+          ${exp.export_pin_verified ? `<span class="chip strong">export pin verified</span>` : ""}
           ${ver.smoke_gate ? `<span class="chip">${esc(ver.smoke_gate.label || "smoke gate")}</span>` : ""}
         </div>${exp.pin_status_note ? `<div class="method-callout"><strong>Pin verification.</strong> ${esc(exp.pin_status_note)}</div>` : ""}` : "";
     const openness = (ct.openness || []).map(x => `<li>${T(x)}</li>`).join("");
