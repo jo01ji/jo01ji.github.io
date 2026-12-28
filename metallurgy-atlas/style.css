@@ -518,6 +518,7 @@ main#app { flex: 1 0 auto; padding-top: 22px; padding-bottom: 42px; }
   padding: 2px 10px;
   margin: 6px 0;
   color: var(--ink-2);
+  overflow-wrap: anywhere;
 }
 .rec-meta { display: flex; flex-wrap: wrap; gap: 6px 12px; color: var(--muted); font-size: 12px; margin-top: 5px; }
 .rec-card.compact { padding: 8px 12px; margin-bottom: 6px; }
@@ -880,8 +881,11 @@ table.slim th { color: var(--muted); font-weight: 500; border-bottom-color: var(
 .tour-try { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .tour-links { display: inline-flex; flex-wrap: wrap; gap: 5px; min-width: 0; max-width: 100%; }
 .tour-links a.chip { white-space: normal; overflow-wrap: anywhere; }
-.tour-notes { margin: 8px 0 0; padding-top: 8px; border-top: 1px solid var(--line); display: grid; gap: 5px; }
-.tour-notes > div { display: grid; grid-template-columns: 138px minmax(0, 1fr); gap: 8px; font-size: 12px; line-height: 1.5; }
+.tour-notes { margin: 8px 0 0; padding-top: 8px; border-top: 1px solid var(--line); }
+.tour-notes > summary { cursor: pointer; display: flex; align-items: center; gap: 6px; min-height: 24px; font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
+.tour-notes > summary:hover { color: var(--ink-2); }
+.tour-notes dl { margin: 6px 0 0; display: grid; gap: 5px; }
+.tour-notes dl > div { display: grid; grid-template-columns: 138px minmax(0, 1fr); gap: 8px; font-size: 12px; line-height: 1.5; }
 .tour-notes dt { color: var(--muted); }
 .tour-notes dd { margin: 0; color: var(--ink-2); overflow-wrap: anywhere; }
 .method-table { font-size: 12px; }
@@ -912,7 +916,7 @@ table.slim th { color: var(--muted); font-weight: 500; border-bottom-color: var(
   .method-sec > summary .muted { flex-basis: 100%; margin-left: 30px; }
   .tour-step { grid-template-columns: 24px minmax(0, 1fr); gap: 7px; }
   .tour-num { width: 24px; height: 24px; font-size: 11px; }
-  .tour-notes > div { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .tour-notes dl > div { grid-template-columns: minmax(0, 1fr); gap: 0; }
   .flow-step { grid-template-columns: 28px minmax(0, 1fr); gap: 8px; }
   .flow-step:not(:last-child)::before { left: 13px; }
   .flow-num { width: 26px; height: 26px; font-size: 11px; }

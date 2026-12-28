@@ -468,7 +468,7 @@
       const rows = filterDemoRelations(q, params);
       const defaultRows = allRel.filter(relationDefaultVisible).filter(r => !params.scope || r.scope === params.scope);
       const hidden = Math.max(0, allRel.filter(r => (!params.scope || r.scope === params.scope) && (!params.kind || r.kind === params.kind) && (!params.relation || r.relation === params.relation)).length - rows.length);
-      out.innerHTML = '<p class="muted" style="margin:0 0 8px">Here shows the relationships between demo records. Each row carries its rule and provenance; rejected and flagged rows stay hidden until you include them.</p>' +
+      out.innerHTML = '<p class="muted" style="margin:0 0 8px">This shows the relationships between demo records. Each row carries its rule and provenance; rejected and flagged rows stay hidden until you include them.</p>' +
         '<div class="row" style="margin-bottom:8px"><span class="num"><strong>' + rows.length + '</strong> relationships between demo records</span>' +
         (hidden ? '<span class="chip dashed">' + hidden + ' flagged / uncertain / rejected hidden by default</span>' : '<span class="chip">quote-free metadata</span>') +
         '<span class="spacer"></span><span class="muted" style="font-size:12px">REAL aggregate counts live in library / map</span></div>' +
@@ -637,9 +637,9 @@
     const tourPanes = ct.tutorial_panes_public || ct.tutorial_panes_local || [];
     const tourSteps = ct.tutorial_steps_public || ct.tutorial_steps_local || [];
     const tourLink = l => `<a class="chip" href="${esc(l.href || '#/search')}">${T(l.label || 'open')}</a>`;
-    const tourHtml = tourSteps.length ? `<details class="method-sec" id="m-tutorial"><summary><span class="m-num">00</span><span>${esc(ct.tutorial_title || "Quick guided example")}</span><span class="muted">optional quick tour</span></summary>
+    const tourHtml = tourSteps.length ? `<details class="method-sec" id="m-tutorial"><summary><span class="m-num">00</span><span>${esc(ct.tutorial_title_public || "Quick guided example")}</span><span class="muted">optional quick tour</span></summary>
         <div class="method-sec-body">
-          <p class="muted">${T(ct.tutorial_intro || "")}</p>
+          <p class="muted">${T(ct.tutorial_intro_public || "")}</p>
           <h3 style="margin-top:10px">${esc(ct.tutorial_what_title || "What you can do here")}</h3>
           <ul class="method-list tour-what">${(tourWhat || []).map(x => `<li>${T(x)}</li>`).join("")}</ul>
           <h3 style="margin-top:10px">What each part means</h3>
@@ -651,11 +651,14 @@
               <h3>${T(st.title)}</h3>
               <p>${T(st.what)}</p>
               <p class="tour-try"><span class="chip strong">Try it</span> <span>${T(st.try)}</span>${(st.links || []).length ? `<span class="tour-links">${(st.links || []).map(tourLink).join("")}</span>` : ""}</p>
-              <dl class="tour-notes">
-                <div><dt>What you should see</dt><dd>${T(st.see)}</dd></div>
-                <div><dt>What it means</dt><dd>${T(st.means)}</dd></div>
-                <div><dt>What it does NOT mean</dt><dd>${T(st.not_mean)}</dd></div>
-              </dl>
+              <details class="tour-notes">
+                <summary>Means / does NOT mean</summary>
+                <dl>
+                  <div><dt>What you should see</dt><dd>${T(st.see)}</dd></div>
+                  <div><dt>What it means</dt><dd>${T(st.means)}</dd></div>
+                  <div><dt>What it does NOT mean</dt><dd>${T(st.not_mean)}</dd></div>
+                </dl>
+              </details>
             </article></li>`).join("")}</ol>
         </div></details>` : "";
 
