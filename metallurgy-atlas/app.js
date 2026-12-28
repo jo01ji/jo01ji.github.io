@@ -569,6 +569,7 @@
     vals.core_releases = fmt(rels.filter(r => grp(r) === "core").length);
     vals.wave4_releases = fmt(rels.filter(r => grp(r) === "wave_4a").length);
     vals.extended_releases = fmt(rels.filter(r => grp(r) === "wave_4a").length);
+    vals.later_releases = fmt(rels.filter(r => grp(r) === "later_wave").length);
     vals.catalogue_source_sha256 = cat.source_catalogue_sha256 || "";
     vals.catalogue_snapshot_sha256 = cat.snapshot_sha256 || "";
     vals.catalogue_snapshot_date = cat.snapshot_date || "";
@@ -576,7 +577,7 @@
     vals.catalogue_non_pt = fmt(cat.non_pt || 0);
     vals.catalogue_unmatched = fmt(cat.unmatched || 0);
     vals.withdrawn_strays = fmt(sp.withdrawn_off_category_strays ?? 49);
-    vals.future_waves = sp.future_waves || "4h-13h";
+    vals.future_waves = sp.future_waves || "none (waves 4h-13h synced)";
     return vals;
   }
 
@@ -832,8 +833,9 @@
         var grp = function (r) { return r.group || (String(r.label || '').indexOf('4a') >= 0 ? 'wave_4a' : 'core'); };
         var cp = rls.filter(function (r) { return grp(r) === 'core'; }).reduce(function (a, r) { return a + Number(r.papers || 0); }, 0);
         var wp = rls.filter(function (r) { return grp(r) === 'wave_4a'; }).reduce(function (a, r) { return a + Number(r.papers || 0); }, 0);
+        var lp = rls.filter(function (r) { return grp(r) === 'later_wave'; }).reduce(function (a, r) { return a + Number(r.papers || 0); }, 0);
         var cat = DATA.catalogue || {};
-        return '<div class="scope-note"><span class="chip strong">catalogue scope</span> <span>Catalogue-synced phase-transformation scope: <b>' + fmt(ov.papers) + '</b> active H2 papers in <b>' + fmt(rls.length) + '</b> cleaned releases (' + fmt(cp) + ' waves 1-3 + ' + fmt(wp) + ' cleaned wave 4a) — all mapped to held catalogue PT rows (status have + is_phase_transformation true; ' + fmt(cat.scope_pt_have || 0) + '/' + fmt(cat.papers_total || ov.papers) + ' mapped, ' + fmt(cat.non_pt || 0) + ' non-PT). Wave 4b was withdrawn after removing 49 off-category strays; future waves 4h-13h will be added as released and filtered by the pinned catalogue scope (snapshot ' + esc(cat.snapshot_date || '') + '). <button type="button" class="link" onclick="go(\'#/method\')">how it works</button>.</span></div>';
+        return '<div class="scope-note"><span class="chip strong">catalogue scope</span> <span>Catalogue-synced phase-transformation scope: <b>' + fmt(ov.papers) + '</b> active H2 papers in <b>' + fmt(rls.length) + '</b> active releases (' + fmt(cp) + ' waves 1-3 + ' + fmt(wp) + ' cleaned wave 4a + ' + fmt(lp) + ' waves 4-13) — all mapped to held catalogue PT rows (status have + is_phase_transformation true; ' + fmt(cat.scope_pt_have || 0) + '/' + fmt(cat.papers_total || ov.papers) + ' mapped, ' + fmt(cat.non_pt || 0) + ' non-PT). Wave 4b was withdrawn after removing 49 off-category strays; every release in this snapshot is pinned and filtered by the catalogue scope (snapshot ' + esc(cat.snapshot_date || '') + '). <button type="button" class="link" onclick="go(\'#/method\')">how it works</button>.</span></div>';
       })() +
       '<div id="ov-details" class="overview-details hidden">' +
         '<div class="row" style="gap:14px;margin-bottom:10px;font-size:12px;color:var(--ink-2)">' +
